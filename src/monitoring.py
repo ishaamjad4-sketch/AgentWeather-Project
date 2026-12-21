@@ -1,0 +1,131 @@
+"""Persist recent observations and assess feature and forecast drift."""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+
+import numpy as np
+import pandas as pd
+
+from src.config import DATA_DIR
+
+
+DATA_DRIFT_THRESHOLD = 0.25
+MODEL_DRIFT_RATIO = 1.5
+
+
+def append_log(filename: str, record: dict) -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with (DATA_DIR / filename).open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
+
+
+def write_json(filename: str, record: dict) -> None:
+    path = DATA_DIR / filename
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(record, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+    temporary.replace(path)
+
+
+def save_observations(frame: pd.DataFrame) -> None:
+    from src.hourly_models import METRICS
+
+    sources = list(dict.fromkeys(METRICS.values()))
+    columns = ["timestamp", *sources, *(f"{source}_was_missing" for source in sources)]
+    recent = frame[columns].copy()
+    path = DATA_DIR / "observations.csv"
+    if path.exists():
+        recent = pd.concat([pd.read_csv(path), recent], ignore_index=True)
+    recent["timestamp"] = pd.to_datetime(recent["timestamp"])
+    recent = recent.drop_duplicates("timestamp", keep="last").sort_values("timestamp")
+    temporary = path.with_suffix(".tmp")
+    recent.to_csv(temporary, index=False)
+    temporary.replace(path)
+
+
+def _observed(frame: pd.DataFrame, source: str) -> pd.Series:
+    values = pd.to_numeric(frame[source], errors="coerce")
+    flag = f"{source}_was_missing"
+    if flag in frame:
+        values = values.mask(frame[flag].astype(str).str.lower().isin(["true", "1"]))
+    return values
+
+
+def population_stability(reference: pd.Series, live: pd.Series) -> float | None:
+    reference = reference.dropna().to_numpy(dtype=float)
+    live = live.dropna().to_numpy(dtype=float)
+    if len(reference) < 200 or len(live) < 48 or np.unique(reference).size < 2:
+        return None
+    unique = np.unique(reference)
+    if len(unique) <= 10:
+        interior = (unique[:-1] + unique[1:]) / 2
+    else:
+        interior = np.unique(np.quantile(reference, np.arange(0.1, 1, 0.1)))
+    edges = np.r_[-np.inf, interior, np.inf]
+    expected = np.histogram(reference, bins=edges)[0] / len(reference)
+    actual = np.histogram(live, bins=edges)[0] / len(live)
+    expected = np.maximum(expected, 0.0001)
+    actual = np.maximum(actual, 0.0001)
+    return float(np.sum((actual - expected) * np.log(actual / expected)))
+
+
+def check_drift(run_id: str) -> dict:
+    from src.hourly_models import METRICS, REGISTRY
+
+    now = datetime.now(timezone.utc).isoformat()
+    reference_path = DATA_DIR / "training_features.csv"
+    live_path = DATA_DIR / "observations.csv"
+    ledger_path = DATA_DIR / "forecast_ledger.csv"
+    manifest_path = REGISTRY / "runs" / run_id / "manifest.json"
+    reference = pd.read_csv(reference_path, parse_dates=["timestamp"]).tail(24 * 90) if reference_path.exists() else None
+    live = pd.read_csv(live_path, parse_dates=["timestamp"]).tail(72) if live_path.exists() else None
+    ledger = pd.read_csv(ledger_path, parse_dates=["issued_at", "valid_time"]) if ledger_path.exists() else None
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {"metrics": {}}
+    events = []
+    for metric, source in METRICS.items():
+        data_score = None
+        if reference is not None and live is not None and source in reference and source in live:
+            data_score = population_stability(_observed(reference, source), _observed(live, source))
+        data_action = "retrain_requested" if data_score is not None and data_score > DATA_DRIFT_THRESHOLD else "none"
+        events.append({"time": now, "metric": metric, "type": "data", "score": data_score,
+                       "threshold": DATA_DRIFT_THRESHOLD, "action": data_action})
+
+        ratio = None
+        sample_count = 0
+        if live is not None and ledger is not None and source in live and metric in manifest["metrics"]:
+            actual = live[["timestamp"]].copy()
+            actual["actual"] = _observed(live, source)
+            forecasts = ledger[(ledger["metric"] == metric) & (ledger["run_id"] == run_id)
+                               & (ledger["issued_at"] < ledger["valid_time"])].copy()
+            forecasts = forecasts.sort_values("issued_at").drop_duplicates("valid_time", keep="last")
+            matched = forecasts.merge(actual, left_on="valid_time", right_on="timestamp").dropna(subset=["actual", "forecast"])
+            sample_count = len(matched)
+            if sample_count >= 24:
+                errors = matched["forecast"].to_numpy() - matched["actual"].to_numpy()
+                if metric == "wind_direction_deg":
+                    errors = (errors + 180) % 360 - 180
+                score = float(np.mean(errors ** 2)) if metric == "rain_probability" else float(np.sqrt(np.mean(errors ** 2)))
+                score_name = "brier" if metric == "rain_probability" else "rmse"
+                reference_score = manifest["metrics"][metric]["scores"].get(score_name)
+                if reference_score and reference_score > 0:
+                    ratio = float(score / reference_score)
+        model_action = "retrain_requested" if ratio is not None and ratio > MODEL_DRIFT_RATIO else "none"
+        events.append({"time": now, "metric": metric, "type": "model", "score": ratio,
+                       "threshold": MODEL_DRIFT_RATIO, "action": model_action, "sample_count": sample_count})
+    request_path = DATA_DIR / "retraining_requested.json"
+    if request_path.exists():
+        previous = json.loads(request_path.read_text(encoding="utf-8"))
+        completed_at = previous.get("time") if previous.get("status") == "completed" else None
+        if completed_at and (datetime.now(timezone.utc) - datetime.fromisoformat(completed_at)).total_seconds() < 86400:
+            for event in events:
+                if event["action"] == "retrain_requested":
+                    event["action"] = "retraining_cooldown"
+    for event in events:
+        append_log("drift_log.jsonl", event)
+    requested = any(event["action"] == "retrain_requested" for event in events)
+    if requested:
+        write_json("retraining_requested.json", {"status": "pending", "time": now, "run_id": run_id, "events": [
+            event for event in events if event["action"] == "retrain_requested"
+        ]})
+    return {"events": events, "retrain_requested": requested}

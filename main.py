@@ -1,41 +1,22 @@
-import os
 import json
 import requests
-from pathlib import Path
-from dotenv import load_dotenv
+from src.config import (
+    CITY,
+    COUNTRY,
+    DATA_DIR,
+    LATITUDE,
+    LONGITUDE,
+    OPENWEATHER_API_KEY,
+    TIMEZONE,
+)
 
 
 # ==========================================
 # 1. PROJECT CONFIGURATION
 # ==========================================
 
-BASE_DIR = Path(__file__).resolve().parent
-ENV_PATH = BASE_DIR / ".env"
-DATA_DIR = BASE_DIR / "data"
-
-DATA_DIR.mkdir(parents=True, exist_ok=True)
-
-load_dotenv(dotenv_path=ENV_PATH, override=True)
-
-OPENWEATHER_API_KEY = os.getenv(
-    "OPENWEATHER_API_KEY", ""
-).strip().strip('"').strip("'")
-
-AQICN_API_TOKEN = os.getenv(
-    "AQICN_API_TOKEN", ""
-).strip().strip('"').strip("'")
-
-CITY = os.getenv("CITY", "Gujranwala").strip()
-COUNTRY = os.getenv("COUNTRY", "PK").strip()
-
-LATITUDE = 32.1877
-LONGITUDE = 74.1945
-
-
 print("\n========== AGENT WEATHER ==========")
-print("Environment file exists:", ENV_PATH.exists())
 print("OpenWeather key loaded:", bool(OPENWEATHER_API_KEY))
-print("AQICN token loaded:", bool(AQICN_API_TOKEN))
 print("City:", CITY)
 print("===================================\n")
 
@@ -133,7 +114,7 @@ def fetch_weather():
 
 
 # ==========================================
-# 4. AQICN API FROM OPEN-METEO
+# 4. AQI API FROM OPEN-METEO
 # ==========================================
 
 def fetch_aqi():
@@ -147,7 +128,7 @@ def fetch_aqi():
         "current": "us_aqi,pm2_5,pm10,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone",
         "hourly": "us_aqi,pm2_5,pm10",
         "forecast_hours": 24,
-        "timezone": "Asia/Karachi"
+        "timezone": TIMEZONE
     }
 
     try:
@@ -195,7 +176,7 @@ def fetch_uv():
             "longitude": LONGITUDE,
             "hourly": "uv_index",
             "forecast_hours": 24,
-            "timezone": "Asia/Karachi"
+            "timezone": TIMEZONE
         }
 
         response = requests.get(
@@ -255,12 +236,21 @@ def main():
             print(api_name, ": FAILED")
 
     successful = sum(results.values())
+    all_sources_ok = successful == len(results)
 
     print("\nSuccessful APIs:", successful, "/ 3")
 
     print("Data collection process finished.")
 
+    if all_sources_ok:
+        from src.data_processor import process_and_save_data
+
+        process_and_save_data()
+    else:
+        print("Processed snapshot was not updated because one or more sources failed.")
+
     print("===================================\n")
+    return all_sources_ok
 
 
 # ==========================================

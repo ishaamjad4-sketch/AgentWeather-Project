@@ -1,343 +1,154 @@
+"""Streamlit dashboard for forecasts, agents and model analytics."""
+
 import json
-import streamlit as st
-import pandas as pd
+import os
+import sys
 from pathlib import Path
 
+import pandas as pd
+import streamlit as st
 
-# =====================================
-# 1. PAGE CONFIGURATION
-# =====================================
-
-st.set_page_config(
-    page_title="Agent Weather Dashboard",
-    page_icon="🌤️",
-    layout="wide"
-)
-
-
-# =====================================
-# 2. LOAD PROCESSED DATA
-# =====================================
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
-DATA_FILE = BASE_DIR / "data" / "processed_weather.json"
-
-
-@st.cache_data
-def load_data():
-
-    with open(DATA_FILE, "r", encoding="utf-8") as file:
-        return json.load(file)
+from src.config import CITY, DATA_DIR
 
 
+st.set_page_config(page_title="AgentWeather", page_icon="🌤️", layout="wide")
+
+# Accessing Streamlit secrets also makes root level values available to the SDK.
 try:
-    data = load_data()
-
+    st.secrets.get("HOPSWORKS_API_KEY")
 except FileNotFoundError:
-    st.error("Processed weather data file not found!")
-    st.stop()
+    pass
 
-except Exception as e:
-    st.error(f"Error loading data: {e}")
-    st.stop()
+cloud = bool(os.getenv("HOPSWORKS_API_KEY") and os.getenv("HOPSWORKS_PROJECT"))
 
 
-# =====================================
-# 3. DASHBOARD HEADER
-# =====================================
+@st.cache_data(ttl=300)
+def refresh_cloud_records() -> bool:
+    from src.cloud_runner import connect, pull_records
 
-weather = data.get("weather_current", {})
-aqi = data.get("aqi", {})
+    pull_records(connect())
+    return True
 
-city = weather.get("city", "Unknown Location")
 
-st.title("🌤️ Agent Weather Dashboard")
+@st.cache_data(ttl=900)
+def refresh_cloud_analytics() -> bool:
+    from src.cloud_runner import connect, pull_best_run, pull_history
 
-st.subheader(f"Weather Monitoring System - {city}")
+    project = connect()
+    pull_history(project)
+    pull_best_run(project)
+    return True
 
-st.caption("Powered by OpenWeather and Open-Meteo APIs")
-if st.button("🌐 Update Live Data"):
-    with st.spinner("Updating weather, AQI and UV data..."):
-        try:
-            import sys
 
-            if str(BASE_DIR) not in sys.path:
-                sys.path.insert(0, str(BASE_DIR))
+st.title("🌤️ AgentWeather")
+st.caption(f"Hourly weather and air quality outlook for {CITY}")
 
-            import main as data_collector
-            from src.data_processor import process_and_save_data
-
-            data_collector.main()
-            process_and_save_data()
-
-            load_data.clear()
-
-            st.success("Live data updated successfully!")
-            st.rerun()
-
-        except Exception as e:
-            st.error(f"Update failed: {e}")
-
-if st.button("🔄 Refresh Dashboard"):
-    load_data.clear()
-    st.rerun()
-    if st.button("🔄 Refresh Dashboard"):
-     load_data.clear()
-    st.rerun()
-
-if st.button("Run All Agents 🤖"):
-    with st.spinner("Running all agents..."):
-        try:
-            import sys
-
-            if str(BASE_DIR) not in sys.path:
-                sys.path.insert(0, str(BASE_DIR))
-
-            from agent_system import AgentSystem
-
-            agent_system = AgentSystem()
-            agent_system.run_all_agents()
-
-            st.success("All 4 agents executed successfully!")
-            st.subheader("🤖 Agent Reports")
-
-            with st.expander("🌤️ Weather Agent Report", expanded=True):
-                st.write(agent_system.weather_agent.get_weather_report())
-
-            with st.expander("🌫️ AQI Agent Report"):
-                st.write(agent_system.aqi_agent.get_aqi_report())
-
-            with st.expander("☀️ UV Agent Report"):
-                st.write(agent_system.uv_agent.get_uv_report())
-
-            with st.expander("📅 Forecast Agent Report"):
-                st.write(agent_system.forecast_agent.get_forecast_report())
-        
-
-        except Exception as e:
-            st.error(f"Agent execution failed: {e}")
-
-
-# =====================================
-# 4. CURRENT WEATHER
-# =====================================
-
-st.header("🌡️ Current Weather")
-
-col1, col2, col3, col4 = st.columns(4)
-
-col1.metric(
-    "Temperature",
-    f"{weather.get('temperature', 'N/A')} °C"
-)
-
-col2.metric(
-    "Feels Like",
-    f"{weather.get('feels_like', 'N/A')} °C"
-)
-
-col3.metric(
-    "Humidity",
-    f"{weather.get('humidity', 'N/A')} %"
-)
-
-col4.metric(
-    "Wind Speed",
-    f"{weather.get('wind_speed', 'N/A')} m/s"
-)
-
-st.write("**Weather Condition:**",
-         weather.get("description", "N/A"))
-
-st.write("**Pressure:**",
-         weather.get("pressure", "N/A"), "hPa")
-
-
-# =====================================
-# 5. AIR QUALITY
-# =====================================
-
-st.header("🌫️ Air Quality Information")
-
-aqi_value = aqi.get("value")
-
-
-def get_aqi_category(value):
-
-    if value is None:
-        return "Unavailable"
-
-    if value <= 50:
-        return "Good"
-    elif value <= 100:
-        return "Moderate"
-    elif value <= 150:
-        return "Unhealthy for Sensitive Groups"
-    elif value <= 200:
-        return "Unhealthy"
-    elif value <= 300:
-        return "Very Unhealthy"
-    else:
-        return "Hazardous"
-
-
-aqi_col1, aqi_col2 = st.columns(2)
-
-aqi_col1.metric("US AQI", aqi_value if aqi_value is not None else "N/A")
-
-aqi_col2.metric(
-    "Air Quality Category",
-    get_aqi_category(aqi_value)
-)
-
-pollutants = {
-    "PM2.5": aqi.get("pm2_5"),
-    "PM10": aqi.get("pm10"),
-    "Carbon Monoxide": aqi.get("carbon_monoxide"),
-    "Nitrogen Dioxide": aqi.get("nitrogen_dioxide"),
-    "Sulphur Dioxide": aqi.get("sulphur_dioxide"),
-    "Ozone": aqi.get("ozone")
-}
-
-st.subheader("Pollutant Levels")
-
-pollutant_df = pd.DataFrame(
-    list(pollutants.items()),
-    columns=["Pollutant", "Value"]
-)
-
-st.dataframe(pollutant_df, use_container_width=True)
-
-
-# =====================================
-# 6. UV INDEX
-# =====================================
-
-st.header("☀️ UV Index Forecast")
-
-uv_data = data.get("uv_forecast", [])
-
-
-def get_uv_category(value):
-
-    if value is None:
-        return "Unavailable"
-    elif value < 3:
-        return "Low"
-    elif value < 6:
-        return "Moderate"
-    elif value < 8:
-        return "High"
-    elif value < 11:
-        return "Very High"
-    else:
-        return "Extreme"
-
-
-if uv_data:
-
-    uv_df = pd.DataFrame(uv_data)
-
-    uv_df["uv_index"] = pd.to_numeric(
-        uv_df["uv_index"], errors="coerce"
-    )
-
-    uv_col1, uv_col2 = st.columns(2)
-
-    first_uv = uv_df.iloc[0]["uv_index"]
-
-    uv_col1.metric(
-        "First Forecast UV Index",
-        first_uv if pd.notna(first_uv) else "N/A"
-    )
-
-    uv_col2.metric(
-        "UV Category",
-        get_uv_category(first_uv)
-    )
-
-    st.line_chart(
-        uv_df.set_index("time")["uv_index"]
-    )
-
+if cloud:
+    try:
+        refresh_cloud_records()
+        refresh_cloud_analytics()
+    except Exception as error:
+        st.warning(f"Cloud data could not be refreshed. Showing any saved data. {type(error).__name__}")
 else:
-    st.warning("UV forecast data unavailable.")
+    if st.button("Run forecast and agents"):
+        with st.spinner("Generating the next 24 hours of forecasts..."):
+            try:
+                from workflow import run_workflow
 
+                run_workflow()
+                st.rerun()
+            except Exception as error:
+                st.error(f"Workflow failed. Train the hourly models first if no model run exists. {error}")
+    if st.button("Update API snapshot"):
+        with st.spinner("Collecting weather data..."):
+            try:
+                import main as collector
 
-# =====================================
-# 7. WEATHER FORECAST
-# =====================================
+                if collector.main():
+                    st.success("API snapshot updated.")
+                else:
+                    st.error("One or more sources failed. Check the terminal output.")
+            except Exception as error:
+                st.error(f"Collection failed. {error}")
 
-st.header("📅 Weather Forecast")
-
-forecast_data = data.get("weather_forecast", [])
-
-if forecast_data:
-
-    forecast_df = pd.DataFrame(forecast_data)
-
-    st.dataframe(
-        forecast_df,
-        use_container_width=True
-    )
-
-    st.subheader("Temperature Forecast")
-
-    chart_df = forecast_df[
-        ["datetime", "temperature"]
-    ].copy()
-
-    chart_df["temperature"] = pd.to_numeric(
-        chart_df["temperature"], errors="coerce"
-    )
-
-    st.line_chart(
-        chart_df.set_index("datetime")
-    )
-
+forecast_path = DATA_DIR / "hourly_forecast.csv"
+st.header("Next 24 hours")
+if forecast_path.exists():
+    forecast = pd.read_csv(forecast_path, parse_dates=["valid_time"])
+    metric = st.selectbox("Forecast metric", [column for column in forecast if column != "valid_time"])
+    st.line_chart(forecast.set_index("valid_time")[metric])
+    st.dataframe(forecast, use_container_width=True)
+    st.download_button("Download forecast CSV", forecast.to_csv(index=False), "hourly_forecast.csv", "text/csv")
 else:
-    st.warning("Weather forecast data unavailable.")
+    st.info("No hourly model forecast is available yet. Train the models and run the workflow.")
 
-
-# =====================================
-# 8. AQI FORECAST
-# =====================================
-
-st.header("📊 AQI Forecast")
-
-aqi_forecast = data.get("aqi_forecast", [])
-
-if aqi_forecast:
-
-    aqi_df = pd.DataFrame(aqi_forecast)
-
-    aqi_df["us_aqi"] = pd.to_numeric(
-        aqi_df["us_aqi"], errors="coerce"
-    )
-
-    st.line_chart(
-        aqi_df.set_index("time")["us_aqi"]
-    )
-
+state_path = DATA_DIR / "agent_state.json"
+st.header("Weather report and alerts")
+if state_path.exists():
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    st.caption(f"Latest workflow run {state.get('issued_at', 'unknown')}")
+    st.markdown(state.get("report", "Report unavailable."))
+    for alert in state.get("alerts", []):
+        with st.expander(f"{alert['code'].replace('_', ' ').title()} · {alert['valid_time']}"):
+            st.write(alert["message"])
+            for audience, advice in alert["audiences"].items():
+                st.write(f"**{audience.title()}** · {advice}")
+    if not state.get("alerts"):
+        st.info("No project alert thresholds were reached.")
+    st.header("Drift monitoring")
+    st.dataframe(pd.DataFrame(state.get("drift", {}).get("events", [])), use_container_width=True)
 else:
-    st.warning("AQI forecast data unavailable.")
+    st.info("Agent activity will appear after the workflow runs.")
 
+for label, filename in [("Failed calls", "failure_log.jsonl"), ("LLM call activity", "agent_calls.jsonl")]:
+    path = DATA_DIR / filename
+    if path.exists() and path.stat().st_size:
+        with st.expander(label):
+            log = pd.read_json(path, lines=True).tail(100)
+            visible = [column for column in ["time", "agent", "model", "status", "latency_ms"] if column in log]
+            st.dataframe(log[visible], use_container_width=True)
 
-# =====================================
-# 9. SYSTEM STATUS
-# =====================================
+pointer = DATA_DIR / "hourly_models" / "current.json"
+if pointer.exists():
+    run_id = json.loads(pointer.read_text(encoding="utf-8"))["run_id"]
+    run_dir = pointer.parent / "runs" / run_id
+    metrics_path = run_dir / "validation_metrics.csv"
+    if metrics_path.exists():
+        st.header("Model validation")
+        metrics = pd.read_csv(metrics_path)
+        st.dataframe(metrics[metrics["lead_hours"] == "all"], use_container_width=True)
+        metric = st.selectbox("Validation metric", metrics["metric"].unique())
+        leads = metrics[(metrics["metric"] == metric) & (metrics["lead_hours"] != "all")].copy()
+        if not leads.empty:
+            leads["lead_hours"] = pd.to_numeric(leads["lead_hours"])
+            score = "brier" if metric == "rain_probability" else "rmse"
+            st.line_chart(leads.pivot(index="lead_hours", columns="model", values=score))
+    importance_path = run_dir / "feature_importance.csv"
+    if importance_path.exists():
+        importance = pd.read_csv(importance_path)
+        if not importance.empty:
+            st.header("Model explanations")
+            metric = st.selectbox("Explanation metric", importance["metric"].unique())
+            selected = importance[importance["metric"] == metric].nlargest(12, "importance")
+            st.caption(f"Method · {selected.iloc[0]['method']}. Importance indicates model association, not causation.")
+            st.bar_chart(selected.set_index("feature")["importance"])
 
-st.header("🤖 Agent System Status")
-
-status_col1, status_col2, status_col3, status_col4 = st.columns(4)
-
-status_col1.success("Weather Agent: Ready")
-status_col2.success("AQI Agent: Ready")
-status_col3.success("UV Agent: Ready")
-status_col4.success("Forecast Agent: Ready")
-
-
-st.divider()
-
-st.caption("Agent Weather Project | Data Science")
+history = DATA_DIR / "training_features.csv"
+if history.exists():
+    st.header("Historical data exploration")
+    columns = ["temperature_2m", "relative_humidity_2m", "precipitation", "rain_event", "us_aqi", "uv_index", "wind_speed_10m", "wind_direction_10m"]
+    frame = pd.read_csv(history, usecols=["timestamp", *columns], parse_dates=["timestamp"])
+    metric = st.selectbox("Historical metric", columns)
+    values = pd.to_numeric(frame[metric], errors="coerce").dropna()
+    st.caption(f"{len(values):,} available values out of {len(frame):,} hourly rows")
+    if not values.empty:
+        st.write(values.describe())
+        histogram = pd.cut(values, bins=20).value_counts(sort=False)
+        histogram.index = histogram.index.astype(str)
+        st.bar_chart(histogram)
+        st.line_chart(frame.set_index("timestamp")[metric].tail(24 * 7))

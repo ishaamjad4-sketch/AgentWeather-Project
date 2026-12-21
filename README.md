@@ -1,89 +1,69 @@
-# Weather Agent
+# AgentWeather
 
-An end-to-end weather and air-quality forecasting project. The goal is to forecast six metrics for a city over the next 24 hours, generate hazard alerts, and display results in a dashboard.
+AgentWeather forecasts hourly weather and air quality for Gujranwala, Pakistan. It combines historical data, local models, a LangGraph workflow and a Streamlit dashboard.
 
-> **Project status:** Work in progress. Some planned features, including live API ingestion, model training, LangGraph agents, and deployment, are not implemented yet.
+## What is implemented
 
-## Planned forecasts
+- Hourly forecasts for temperature, humidity, precipitation, rain probability, US AQI, UV, wind speed and wind direction for the next 24 hours.
+- A 24-hour seasonal naive baseline, Ridge and Random Forest regressors, and logistic and Random Forest rain classifiers. The hourly trainer selects models using chronological validation and records scores by lead hour.
+- A separate SARIMAX and fixed-horizon comparison script. An optional PyTorch LSTM candidate can run on CPU or CUDA.
+- Forecast, alert, report and drift nodes. Alerts are project heuristics and should not be treated as official warnings.
+- Local model versions, forecast and observation records, drift checks, logs, feature importance and dashboard exploration.
+- Optional Hopsworks storage and model registry integration, and scheduled GitHub Actions workflows.
 
-- Air Quality Index (AQI)
-- Temperature (°C)
-- Precipitation (mm) and rain probability
-- Humidity (%)
-- UV Index
-- Wind speed and direction
+## Local setup on Windows
 
-## Planned technology
+Open PowerShell in the project folder. For a new environment, run
 
-Python, pandas, scikit-learn, SARIMAX or Prophet, TensorFlow or PyTorch, Hopsworks, LangGraph, GitHub Actions, and Streamlit.
+~~~powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+~~~
 
-## Project structure
+If you already have a working .venv or .env, keep it. Set the location and timezone in .env. OpenWeather is used by the older live collection command when its API key is supplied. The hourly modeling pipeline uses Open-Meteo.
 
-```text
-src/weather_agent/   Application and pipeline code
-data/                Sample data for local development
-notebooks/           Exploratory data analysis
-reports/             Project report and findings
-tests/               Checks for project code
-.github/workflows/   GitHub Actions workflows
-```
+## Build and run
 
-## Getting started
+~~~powershell
+python -m src.historical_backfill
+python -m src.hourly_models train
+python workflow.py
+streamlit run dashboard/app.py
+~~~
 
-1. Install Python 3.10 or newer.
-2. Clone this repository:
+The backfill can take time. It uses weather reanalysis and recent air-quality and UV data. Older air-quality and UV labels may be missing. Local outputs live in data/ and are excluded from Git. The workflow requires a trained active model and an internet connection for recent inputs.
 
-   ```bash
-   git clone https://github.com/[your-username]/project-weather-agent.git
-   cd project-weather-agent
-   ```
+To generate a forecast directly, run
 
-3. Create and activate a virtual environment:
+~~~powershell
+python -m src.hourly_models forecast
+~~~
 
-   **Windows PowerShell**
-   ```powershell
-   py -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   ```
+The fixed-horizon comparison is available through `python -m src.train_models`. The hourly trainer retains a candidate run and only promotes it over an existing run when the comparable validation score improves. Model comparisons use a shared chronological validation period within a run. Check the per-metric and per-lead scores before relying on a forecast.
 
-   **macOS or Linux**
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   ```
+## Optional GPU experiment
 
-4. Install packages:
+~~~powershell
+python -m pip install -r requirements-deep.txt
+python -m src.train_lstm --device auto
+~~~
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Use `--device cuda` to require a compatible CUDA GPU. Install a PyTorch build compatible with your GPU environment. LSTM outputs and held-out scores are saved under data/lstm_runs/. This experiment is separate from the active hourly model and is not automatically deployed.
 
-5. Start the dashboard:
+## Cloud and scheduling
 
-   ```bash
-   streamlit run src/weather_agent/app.py
-   ```
+Install the optional dependencies with `python -m pip install -r requirements-cloud.txt`. The cloud runner supports bootstrap, restore, sync, train and train-if-requested actions. Bootstrap creates feature data and publishes model artifacts to the configured Hopsworks project. Configure HOPSWORKS_API_KEY and HOPSWORKS_PROJECT in your environment before running it.
 
-The starter dashboard uses sample data. It does not show live weather forecasts yet.
+For GitHub Actions, configure the HOPSWORKS_API_KEY secret and HOPSWORKS_PROJECT and AGENTWEATHER_CLOUD_ENABLED=true repository variables. Run the AgentWeather pipeline manually in bootstrap mode first. Hourly forecasts and daily training are scheduled afterward. Optional Groq reporting uses GROQ_API_KEY and GROQ_MODEL. Keep credentials out of tracked files.
 
-## Configuration
+For Streamlit deployment, use dashboard/app.py as the entry point and configure the Hopsworks environment values in the hosting service. Cloud integration, scheduled execution and hosted deployment still need verification in your accounts.
 
-When API integration is added, copy `.env.example` to `.env` and add your API keys there. Never commit `.env` or publish API keys in this repository. Add production keys through your deployment platform's secrets settings.
+## Data and limitations
 
-## Planned project stages
-
-- [ ] Fetch weather and air-quality observations
-- [ ] Clean, align, and store data
-- [ ] Explore metrics and build historical training data
-- [ ] Compare forecasting models with a 24-hour naive baseline
-- [ ] Build forecast, alert, weather-report, and drift agents
-- [ ] Create and deploy the dashboard
-- [ ] Document results, limitations, and issues
-
-## Data sources
-
-Planned sources: [OpenWeather](https://openweathermap.org/api) and [AQICN](https://aqicn.org/api/). API access and terms may apply.
-
-## License
-
-No license has been selected yet.
+- [Open-Meteo](https://open-meteo.com/) supplies historical and recent weather and air-quality inputs. Reanalysis is modelled data and may differ from station measurements.
+- [OpenWeather](https://openweathermap.org/api) supports the older live collection path.
+- [AirNow](https://www.airnow.gov/aqi/aqi-basics/) and [WHO](https://www.who.int/News-Room/Questions-and-Answers/Item/Radiation-the-Ultraviolet-(Uv)-Index) provide AQI and UV background.
+- Drift thresholds are initial heuristics. Seasonal changes can trigger alerts. Review them against accumulated observations.
+- Review provider terms and usage limits before enabling scheduled collection.

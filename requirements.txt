@@ -1,5 +1,5 @@
-requests 
-pandas 
+requests
+pandas
 numpy
 matplotlib
 seaborn
@@ -8,3 +8,4 @@ statsmodels
 streamlit
 python-dotenv
 joblib
+langgraph

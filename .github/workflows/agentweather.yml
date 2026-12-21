@@ -1,0 +1,59 @@
+name: AgentWeather pipeline
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Pipeline action
+        type: choice
+        default: forecast
+        options:
+          - forecast
+          - train
+          - bootstrap
+
+concurrency:
+  group: agentweather-cloud
+  cancel-in-progress: false
+
+jobs:
+  pipeline:
+    if: ${{ vars.AGENTWEATHER_CLOUD_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    env:
+      HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+      HOPSWORKS_PROJECT: ${{ vars.HOPSWORKS_PROJECT }}
+      CITY: ${{ vars.CITY || 'Gujranwala' }}
+      COUNTRY: ${{ vars.COUNTRY || 'PK' }}
+      LATITUDE: ${{ vars.LATITUDE || '32.1877' }}
+      LONGITUDE: ${{ vars.LONGITUDE || '74.1945' }}
+      TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Karachi' }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+      AGENTWEATHER_AUTO_RETRAIN: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements-cloud.txt
+      - name: Bootstrap cloud data and models
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'bootstrap' }}
+        run: python -m src.cloud_runner bootstrap
+      - name: Restore cloud state
+        if: ${{ github.event_name == 'schedule' || inputs.mode != 'bootstrap' }}
+        run: python -m src.cloud_runner restore
+      - name: Generate hourly forecast and run agents
+        if: ${{ github.event.schedule == '0 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
+        run: |
+          python workflow.py
+          python -m src.cloud_runner sync
+          python -m src.cloud_runner train-if-requested
+      - name: Train daily or on request
+        if: ${{ github.event.schedule == '30 2 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'train') }}
+        run: python -m src.cloud_runner train
