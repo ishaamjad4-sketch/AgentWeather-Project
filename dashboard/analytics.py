@@ -42,7 +42,7 @@ def comparison_view(data_dir):
     selected['fold'] = pd.Categorical(selected['fold'], categories=folds, ordered=True)
     st.caption(f'{score.upper()} by evaluation block. Lower is better. The final block was previously examined.')
     chart = selected.pivot(index='fold', columns='model', values=score).reindex(folds)
-    st.line_chart(chart)
+    st.line_chart(chart, alt="Model error across evaluation blocks")
     validation = selected[selected['fold'].isin(folds[:3])].groupby('model', observed=True)[score].mean().sort_values()
     st.write('Mean validation score')
     st.dataframe(validation.rename(score).reset_index(), hide_index=True, width='stretch')
@@ -72,10 +72,10 @@ def eda_view(data_dir):
     monthly = read_csv(directory / f'{metric}_monthly.csv')
     if not hourly.empty:
         st.write('Hourly pattern')
-        st.line_chart(hourly.set_index(hourly.columns[0])['mean'])
+        st.line_chart(hourly.set_index(hourly.columns[0])["mean"], alt="Mean values by hour of day")
     if not monthly.empty:
         st.write('Monthly pattern')
-        st.line_chart(monthly.set_index(monthly.columns[0])['mean'])
+        st.line_chart(monthly.set_index(monthly.columns[0])["mean"], alt="Mean values by month")
 
 
 def prospective_view(data_dir):
@@ -94,7 +94,7 @@ def prospective_view(data_dir):
                 leads = scores[~scores['lead'].astype(str).eq('all')].copy()
                 if not leads.empty:
                     leads['lead'] = pd.to_numeric(leads['lead'])
-                    st.line_chart(leads.pivot_table(index='lead', columns='model', values='rmse'))
+                    st.line_chart(leads.pivot_table(index="lead", columns="model", values="rmse"), alt="Prospective AQI error by forecast lead")
             st.caption('Local ledger snapshot. Hourly forecasts overlap and are not independent days.')
         except (ValueError, KeyError, json.JSONDecodeError):
             st.warning('The local prospective snapshot could not be read.')
@@ -126,7 +126,7 @@ def explanation_view(data_dir):
     selected = importance[importance['metric'].eq(metric)].nlargest(12, 'importance')
     if not selected.empty:
         st.caption(f"{source} · {selected.iloc[0]['method']}. Importance describes association.")
-        st.bar_chart(selected.set_index('feature')['importance'])
+        st.bar_chart(selected.set_index("feature")["importance"], alt="Relative importance of the selected model features")
 
 
 def render_analytics(data_dir: Path):

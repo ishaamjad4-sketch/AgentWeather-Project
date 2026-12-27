@@ -1,6 +1,6 @@
-"""Streamlit dashboard for forecasts, agents and model analytics."""
-
+"""AgentWeather forecast and evaluation dashboard."""
 import json
+import logging
 import os
 import sys
 from pathlib import Path
@@ -8,18 +8,20 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from src.config import CITY, DATA_DIR
-from dashboard.analytics import render_analytics
+from dashboard.analytics import comparison_view, eda_view, prospective_view, explanation_view
+from dashboard.analytics import METRIC_LABELS
 
+st.set_page_config(
+    page_title="AgentWeather | Weather intelligence",
+    page_icon=str(BASE_DIR / "dashboard" / "mark.png"),
+    layout="wide",
+)
 
-st.set_page_config(page_title="AgentWeather", page_icon="🌤️", layout="wide")
-
-# Accessing Streamlit secrets also makes root level values available to the SDK.
 try:
     st.secrets.get("HOPSWORKS_API_KEY")
 except FileNotFoundError:
@@ -29,130 +31,180 @@ cloud = bool(os.getenv("HOPSWORKS_API_KEY") and os.getenv("HOPSWORKS_PROJECT"))
 
 
 @st.cache_data(ttl=300)
-def refresh_cloud_records() -> bool:
+def refresh_cloud_records():
     from src.cloud_runner import connect, pull_records
-
     pull_records(connect())
-    return True
 
 
 @st.cache_data(ttl=900)
-def refresh_cloud_analytics() -> bool:
+def refresh_cloud_analytics():
     from src.cloud_runner import connect, pull_best_run, pull_history
-
     project = connect()
     pull_history(project)
     pull_best_run(project)
-    return True
 
 
-st.title("🌤️ AgentWeather")
-st.caption(f"Hourly weather and air quality outlook for {CITY}")
+@st.cache_data(ttl=900, max_entries=1)
+def live_project_forecast():
+    from dashboard.live_forecast import forecast_from_bundle
+    return forecast_from_bundle(BASE_DIR / "dashboard" / "model_registry")
+
+
+def workflow_history():
+    path = DATA_DIR / "agent_state.json"
+    if not path.exists():
+        path = DATA_DIR / "dashboard_evidence" / "agent_snapshot.json"
+    if not path.exists():
+        st.info("No workflow history is available.")
+        return
+    state = json.loads(path.read_text(encoding="utf-8"))
+    st.subheader("Previous workflow")
+    st.caption(f"Run timestamp · {state.get('issued_at', 'Unknown')}")
+    if "dashboard_evidence" in path.parts:
+        st.caption("Archived workflow snapshot")
+    st.markdown(state.get("report", "Report unavailable."))
+    st.subheader("Drift monitoring")
+    events = pd.DataFrame(state.get("drift", {}).get("events", []))
+    if events.empty:
+        st.caption("No drift events recorded in this run.")
+    else:
+        st.dataframe(events, hide_index=True, width="stretch", alt="Drift events from the previous workflow")
+    for label, filename in [("Failed calls", "failure_log.jsonl"), ("LLM call activity", "agent_calls.jsonl")]:
+        log_path = DATA_DIR / filename
+        if log_path.exists() and log_path.stat().st_size:
+            with st.expander(label):
+                log = pd.read_json(log_path, lines=True).tail(100)
+                visible = [c for c in ["time", "agent", "model", "status", "latency_ms"] if c in log]
+                st.dataframe(log[visible], hide_index=True, width="stretch", alt=f"Recent {label.lower()}")
+
+
+def forecast_overview(forecast, live):
+    if forecast is None or forecast.empty:
+        st.info("No forecast is available at this time.")
+        return
+    first = forecast.iloc[0]
+    st.subheader("Forecast at a glance")
+    st.caption(f"First forecast hour · {pd.Timestamp(first['valid_time']):%d %b %Y, %H:%M} local time")
+    cards = [
+        ("temperature_c", "Temperature", "°C", 1),
+        ("aqi", "US air quality index", "", 1),
+        ("uv_index", "UV index", "", 1),
+        ("rain_probability", "Rain probability", "%", 100),
+    ]
+    with st.grid(4, min_column_width=155, gap="small"):
+        for column, label, unit, scale in cards:
+            values = pd.to_numeric(forecast.get(column, pd.Series(dtype=float)), errors="coerce") * scale
+            value = values.iloc[0] if not values.empty else float("nan")
+            display = f"{value:.1f}{unit}" if pd.notna(value) else "Unavailable"
+            trend = values.dropna().tolist()
+            st.metric(label, display, border=True, chart_data=trend if len(trend) > 1 else None)
+
+    chart_col, report_col = st.columns([2, 1], gap="medium")
+    with chart_col:
+        with st.container(border=True):
+            st.subheader("Hourly outlook")
+            metric = st.selectbox(
+                "Forecast variable",
+                [c for c in METRIC_LABELS if c in forecast],
+                format_func=METRIC_LABELS.get,
+                key="forecast_variable",
+            )
+            st.line_chart(
+                forecast, x="valid_time", y=metric, height=300,
+                x_label="Local time", y_label=METRIC_LABELS[metric],
+                alt=f"Hourly {METRIC_LABELS[metric]} across the forecast period",
+            )
+            with st.expander("Hourly data"):
+                st.dataframe(forecast, hide_index=True, width="stretch", alt="Hourly forecast values")
+                st.download_button("Download forecast CSV", forecast.to_csv(index=False), "hourly_forecast.csv", "text/csv")
+    from agents.hazard_alerts import build_alerts
+    alerts = build_alerts(forecast)
+    with report_col:
+        with st.container(border=True):
+            st.subheader("Forecast assessment")
+            if alerts:
+                for alert in alerts:
+                    st.markdown(f"**{alert['code'].replace('_', ' ').title()}**")
+                    st.write(alert["message"])
+                    with st.expander("Guidance"):
+                        for audience, advice in alert["audiences"].items():
+                            st.write(f"**{audience.title()}** · {advice}")
+            else:
+                st.write("No project alert thresholds reached.")
+            st.caption("Project thresholds provide general guidance. Check official local advisories when needed.")
+    if live:
+        from agents.weather_report import _fallback, _summary
+        with st.container(border=True):
+            st.subheader("Weather briefing")
+            st.markdown(_fallback(_summary(forecast, alerts)))
+
+
+st.caption("AGENTWEATHER  /  FORECAST OPERATIONS")
+st.title("Weather intelligence")
+st.caption(f"{CITY}, Pakistan  ·  Hourly weather and air quality outlook")
 
 if cloud:
     try:
         refresh_cloud_records()
         refresh_cloud_analytics()
     except Exception as error:
-        st.warning(f"Cloud data could not be refreshed. Showing any saved data. {type(error).__name__}")
-else:
-    if st.button("Run forecast and agents"):
-        with st.spinner("Generating the next 24 hours of forecasts..."):
-            try:
-                from workflow import run_workflow
+        st.warning(f"Cloud records could not be refreshed ({type(error).__name__}).")
 
-                run_workflow()
-                st.rerun()
-            except Exception as error:
-                st.error(f"Workflow failed. Train the hourly models first if no model run exists. {error}")
-    if st.button("Update API snapshot"):
-        with st.spinner("Collecting weather data..."):
-            try:
-                import main as collector
-
-                if collector.main():
-                    st.success("API snapshot updated.")
-                else:
-                    st.error("One or more sources failed. Check the terminal output.")
-            except Exception as error:
-                st.error(f"Collection failed. {error}")
-
-@st.cache_data(ttl=900, max_entries=1)
-def live_project_forecast():
-    from dashboard.live_forecast import forecast_from_bundle
-
-    return forecast_from_bundle(BASE_DIR / "dashboard" / "model_registry")
-
-
-st.header("Next 24 hours")
 try:
     forecast = live_project_forecast()
     live = True
-    st.success("Live project-model forecast · refreshed at most every 15 minutes")
-except Exception as error:
-    live = False
-    import logging
+except Exception:
     logging.getLogger(__name__).exception("Live forecast failed")
-    st.warning(f"Live forecast unavailable ({type(error).__name__}). Showing a saved example if available.")
-    forecast_path = DATA_DIR / "hourly_forecast.csv"
-    if not forecast_path.exists():
-        forecast_path = DATA_DIR / "dashboard_evidence" / "forecast_snapshot.csv"
-    forecast = pd.read_csv(forecast_path, parse_dates=["valid_time"]) if forecast_path.exists() else None
-    if forecast is not None:
-        st.info("Saved forecast example")
+    live = False
+    path = DATA_DIR / "hourly_forecast.csv"
+    if not path.exists():
+        path = DATA_DIR / "dashboard_evidence" / "forecast_snapshot.csv"
+    forecast = pd.read_csv(path, parse_dates=["valid_time"]) if path.exists() else None
 
-if forecast is not None:
-    metric = st.selectbox("Forecast metric", [column for column in forecast if column != "valid_time"])
-    st.line_chart(forecast.set_index("valid_time")[metric])
-    st.dataframe(forecast, width="stretch")
-    st.download_button("Download forecast CSV", forecast.to_csv(index=False), "hourly_forecast.csv", "text/csv")
-    from agents.hazard_alerts import build_alerts
+with st.container(horizontal=True, vertical_alignment="center"):
+    st.badge("Live model output" if live else "Saved forecast", color="green" if live else "orange")
+    st.caption("24-hour horizon  ·  Asia/Karachi  ·  Cache: 15 minutes")
 
-    alerts = build_alerts(forecast)
-    with st.expander("Forecast alerts", expanded=bool(alerts)):
-        if not alerts:
-            st.write("No project alert thresholds reached.")
-        for alert in alerts:
-            st.write(f"**{alert['code'].replace('_', ' ').title()}** · {alert['message']}")
-            for audience, advice in alert["audiences"].items():
-                st.write(f"{audience.title()} · {advice}")
+if not live:
+    st.warning("Live data is currently unavailable. Any displayed forecast is a saved example.")
 
-state_path = DATA_DIR / "agent_state.json"
-snapshot_state = DATA_DIR / "dashboard_evidence" / "agent_snapshot.json"
-if not state_path.exists() and snapshot_state.exists():
-    state_path = snapshot_state
-st.header("Weather report and alerts")
-if live and forecast is not None:
-    from agents.weather_report import _fallback, _summary
+overview, comparison, exploration, prospective, explanations, history = st.tabs([
+    "Forecast overview", "Model evaluation", "Data exploration", "Prospective AQI", "Explanations", "Workflow history"
+])
+with overview:
+    forecast_overview(forecast, live)
+with comparison:
+    st.subheader("Model evaluation")
+    comparison_view(DATA_DIR)
+with exploration:
+    st.subheader("Historical data exploration")
+    eda_view(DATA_DIR)
+with prospective:
+    st.subheader("Prospective AQI evaluation")
+    prospective_view(DATA_DIR)
+with explanations:
+    st.subheader("Feature importance")
+    explanation_view(DATA_DIR)
+with history:
+    workflow_history()
 
-    st.caption(f"Forecast starts {forecast.iloc[0]['valid_time']} · local time")
-    st.markdown(_fallback(_summary(forecast, alerts)))
-with st.expander("Previous workflow and drift monitoring"):
-    if state_path.exists():
-        if state_path == snapshot_state:
-            st.info("Showing an archived agent report.")
-        state = json.loads(state_path.read_text(encoding="utf-8"))
-        st.caption(f"Latest workflow run {state.get('issued_at', 'unknown')}")
-        st.markdown(state.get("report", "Report unavailable."))
-        for alert in state.get("alerts", []):
-            with st.expander(f"{alert['code'].replace('_', ' ').title()} · {alert['valid_time']}"):
-                st.write(alert["message"])
-                for audience, advice in alert["audiences"].items():
-                    st.write(f"**{audience.title()}** · {advice}")
-        if not state.get("alerts"):
-            st.info("No project alert thresholds were reached.")
-        st.header("Drift monitoring")
-        st.dataframe(pd.DataFrame(state.get("drift", {}).get("events", [])), width="stretch")
-    else:
-        st.info("Agent activity will appear after the workflow runs.")
-
-for label, filename in [("Failed calls", "failure_log.jsonl"), ("LLM call activity", "agent_calls.jsonl")]:
-    path = DATA_DIR / filename
-    if path.exists() and path.stat().st_size:
-        with st.expander(label):
-            log = pd.read_json(path, lines=True).tail(100)
-            visible = [column for column in ["time", "agent", "model", "status", "latency_ms"] if column in log]
-            st.dataframe(log[visible], width="stretch")
-
-
-render_analytics(DATA_DIR)
+if not cloud:
+    with st.sidebar:
+        st.subheader("Workflow tools")
+        st.caption("Local workflow actions")
+        if st.button("Run forecast and agents"):
+            try:
+                from workflow import run_workflow
+                run_workflow()
+                st.rerun()
+            except Exception as error:
+                st.error(f"Workflow failed ({type(error).__name__}).")
+        if st.button("Update API snapshot"):
+            try:
+                import main as collector
+                if collector.main():
+                    st.success("API snapshot updated.")
+                else:
+                    st.warning("One or more sources failed.")
+            except Exception as error:
+                st.error(f"Collection failed ({type(error).__name__}).")
