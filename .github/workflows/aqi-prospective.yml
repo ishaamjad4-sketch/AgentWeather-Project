@@ -41,6 +41,21 @@ jobs:
             echo 'No ledger cache found. Restore the latest artifact or initialize manually.'
             exit 1
           fi
+      - name: Validate restored ledger
+        if: ${{ steps.ledger.outputs.cache-matched-key != '' }}
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          path = Path('data/aqi_prospective/evaluation.sqlite3')
+          if not path.is_file():
+              raise SystemExit('Restored ledger is missing')
+          with sqlite3.connect(f'file:{path}?mode=ro', uri=True) as db:
+              count = db.execute('SELECT COUNT(*) FROM forecasts').fetchone()[0]
+          if count < 1:
+              raise SystemExit('Restored ledger has no forecasts')
+          print(f'Restored {count} forecast rows')
+          PY
       - name: Record forecast and score matured hours
         run: |
           for attempt in 1 2 3; do
