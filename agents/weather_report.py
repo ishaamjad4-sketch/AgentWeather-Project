@@ -37,11 +37,11 @@ def _fallback(summary: dict) -> str:
             f"US AQI is forecast at {span('aqi', '')} and UV at {span('uv_index', '')}. {alerts}")
 
 
-def write_report(forecast: pd.DataFrame, alerts: list[dict]) -> str:
+def write_report(forecast: pd.DataFrame, alerts: list[dict], *, use_llm: bool = True) -> str:
     summary = _summary(forecast, alerts)
     fallback = _fallback(summary)
     key, model = os.getenv("GROQ_API_KEY"), os.getenv("GROQ_MODEL")
-    if not key or not model:
+    if not use_llm or not key or not model:
         return fallback
 
     prompt = ("Write a short factual news-style weather report using only the supplied forecast summary. "

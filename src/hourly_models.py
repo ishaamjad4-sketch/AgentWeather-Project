@@ -273,7 +273,8 @@ def fetch_recent_frame() -> pd.DataFrame:
 
 
 def generate_forecast(
-    registry: Path = REGISTRY, output: Path | None = None, recent_frame: pd.DataFrame | None = None
+    registry: Path = REGISTRY, output: Path | None = None, recent_frame: pd.DataFrame | None = None,
+    persist: bool = True,
 ) -> pd.DataFrame:
     pointer = json.loads((registry / "current.json").read_text(encoding="utf-8"))
     run_dir = registry / "runs" / pointer["run_id"]
@@ -297,6 +298,9 @@ def generate_forecast(
             ], ignore_index=True)[columns]
             predictions = _predict(model, metric, inputs)
         forecast[metric] = _bound(metric, np.asarray(predictions, dtype=float))
+    if not persist:
+        return forecast
+
     output = output or DATA_DIR / "hourly_forecast.csv"
     output.parent.mkdir(parents=True, exist_ok=True)
     forecast.to_csv(output, index=False)
