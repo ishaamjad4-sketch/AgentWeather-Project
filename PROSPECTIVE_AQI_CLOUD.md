@@ -1,0 +1,13 @@
+# Scheduled AQI evaluation
+
+The `Prospective AQI evaluation` GitHub Actions workflow records forecasts at 17 minutes past each hour. It restores the previous SQLite ledger from the Actions cache, scores matured hours, saves the updated ledger and uploads a 30-day snapshot artifact. The first run starts a separate cloud ledger. The existing local ledger remains on the computer.
+
+The workflow also runs when its file is pushed to `main` or when started manually from the Actions tab. GitHub may delay scheduled runs. The workflow needs Actions enabled and uses hosted runner minutes according to the repository plan.
+
+## Check and recover
+
+Open the workflow in the repository's Actions tab. A successful run includes an `aqi-prospective-*` artifact with the database, scores and status. Inspect `status.json` for matched hours and scored origin days. Overlapping hourly predictions are not independent days.
+
+The Actions cache can be evicted. A scheduled run without a cache stops to avoid silently discarding history. Download the most recent artifact before recovery. Keep that database as a backup. A manual run without a restored cache initializes a new ledger, so preserve prior snapshots for later reconciliation.
+
+The live forecasting registry remains unchanged. Review a fresh collection period before promoting the candidate.
