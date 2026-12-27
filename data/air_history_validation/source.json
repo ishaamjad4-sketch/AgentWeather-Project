@@ -1,0 +1,20 @@
+{
+  "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+  "domain": "cams_global",
+  "latitude": 32.1877,
+  "longitude": 74.1945,
+  "timezone": "Asia/Karachi",
+  "dates": [
+    "2023-01-15",
+    "2024-06-01",
+    "2025-06-01",
+    "2025-12-15",
+    "2026-08-01",
+    "2026-09-15",
+    "2026-10-01",
+    "2026-10-02",
+    "2026-11-15",
+    "2026-12-01"
+  ],
+  "note": "Open-Meteo CAMS-based API data. These are modelled values. Overlap is with the project API series."
+}

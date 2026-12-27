@@ -165,11 +165,14 @@ def evaluate(data: Path, output: Path, folds: int, days: int, epochs: int, limit
     stop = times[-1].floor('D') + pd.Timedelta(days=1) if times[-1].hour == 23 else times[-1].floor('D')
     scores, predictions, coverage, diagnostics = [], [], [], []
     for metric, source in METRICS.items():
-        # Space weather folds across seasons. AQI and UV have shorter histories.
-        final_start = stop - pd.Timedelta(days=days)
-        spacing = days if metric in {'aqi', 'uv_index'} else max(days, 90)
-        starts = [final_start - pd.Timedelta(days=spacing * n) for n in range(folds, -1, -1)]
         raw = _observed(frame, source).to_numpy(dtype=float)
+        # Space folds across seasons when the metric has enough history.
+        final_start = stop - pd.Timedelta(days=days)
+        observed_times = times[np.isfinite(raw)]
+        seasonal_start = final_start - pd.Timedelta(days=max(days, 90) * folds + 30)
+        enough_history = len(observed_times) and observed_times.min() <= seasonal_start
+        spacing = max(days, 90) if enough_history else days
+        starts = [final_start - pd.Timedelta(days=spacing * n) for n in range(folds, -1, -1)]
         values = encode(raw, metric)
         for fold, start in enumerate(starts):
             end = start + pd.Timedelta(days=days)
@@ -229,7 +232,7 @@ def evaluate(data: Path, output: Path, folds: int, days: int, epochs: int, limit
     pd.DataFrame(diagnostics).to_csv(output / 'model_diagnostics.csv', index=False)
     (output / 'settings.json').write_text(json.dumps({'folds': folds, 'days': days, 'epochs': epochs,
         'max_training_windows': limit, 'final_end_exclusive': str(stop),
-        'weather_fold_spacing_days': max(days, 90), 'air_fold_spacing_days': days,
+        'fold_spacing': '90 days or longer when history permits, otherwise contiguous blocks',
         'note': 'Separate metric models; daily origins, 24-hour horizon. SARIMAX uses up to 30 days of training history.'}, indent=2))
     print(f'Saved rolling evaluation to {output}', flush=True)
 

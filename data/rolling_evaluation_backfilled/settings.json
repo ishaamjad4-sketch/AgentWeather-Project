@@ -1,0 +1,9 @@
+{
+  "folds": 3,
+  "days": 14,
+  "epochs": 20,
+  "max_training_windows": 1000,
+  "final_end_exclusive": "2026-12-10 00:00:00",
+  "fold_spacing": "90 days or longer when history permits, otherwise contiguous blocks",
+  "note": "Separate metric models; daily origins, 24-hour horizon. SARIMAX uses up to 30 days of training history."
+}

@@ -1,0 +1,923 @@
+{
+  "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+  "domain": "cams_global",
+  "timezone": "Asia/Karachi",
+  "chunks": [
+    {
+      "range": "2022-08-01_2022-08-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 101,
+        "uv_index": 77
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2022-09-01_2022-09-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2022-10-01_2022-10-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2022-11-01_2022-11-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2022-12-01_2022-12-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2023-01-01_2023-01-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2023-02-01_2023-02-28",
+      "hours": 672,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2023-03-01_2023-03-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2023-04-01_2023-04-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2023-05-01_2023-05-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2023-06-01_2023-06-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2023-07-01_2023-07-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2023-08-01_2023-08-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2023-09-01_2023-09-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2023-10-01_2023-10-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2023-11-01_2023-11-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2023-12-01_2023-12-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2024-01-01_2024-01-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2024-02-01_2024-02-29",
+      "hours": 696,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2024-03-01_2024-03-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2024-04-01_2024-04-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2024-05-01_2024-05-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2024-06-01_2024-06-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2024-07-01_2024-07-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2024-08-01_2024-08-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2024-09-01_2024-09-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2024-10-01_2024-10-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2024-11-01_2024-11-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2024-12-01_2024-12-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2025-01-01_2025-01-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2025-02-01_2025-02-28",
+      "hours": 672,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2025-03-01_2025-03-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2025-04-01_2025-04-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2025-05-01_2025-05-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2025-06-01_2025-06-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2025-07-01_2025-07-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2025-08-01_2025-08-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2025-09-01_2025-09-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2025-10-01_2025-10-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2025-11-01_2025-11-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2025-12-01_2025-12-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2026-01-01_2026-01-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2026-02-01_2026-02-28",
+      "hours": 672,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2026-03-01_2026-03-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2026-04-01_2026-04-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2026-05-01_2026-05-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2026-06-01_2026-06-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2026-07-01_2026-07-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2026-08-01_2026-08-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2026-09-01_2026-09-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2026-10-01_2026-10-31",
+      "hours": 744,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2026-11-01_2026-11-30",
+      "hours": 720,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    },
+    {
+      "range": "2026-12-01_2026-12-09",
+      "hours": 216,
+      "missing": {
+        "us_aqi": 0,
+        "uv_index": 0
+      },
+      "source_info": {
+        "grid_latitude": 32.200005,
+        "grid_longitude": 74.2,
+        "units": {
+          "time": "iso8601",
+          "us_aqi": "USAQI",
+          "uv_index": ""
+        }
+      }
+    }
+  ],
+  "overlap": [
+    {
+      "metric": "us_aqi",
+      "overlap_hours": 2064,
+      "mae": 0.0,
+      "rmse": 0.0
+    },
+    {
+      "metric": "uv_index",
+      "overlap_hours": 2064,
+      "mae": 0.0,
+      "rmse": 0.0
+    }
+  ],
+  "note": "Modelled Open-Meteo values. Original training file was not modified."
+}

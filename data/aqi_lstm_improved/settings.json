@@ -1,0 +1,15 @@
+{
+  "window_hours": 72,
+  "horizon_hours": 24,
+  "max_epochs": 40,
+  "selection": "inner chronological validation MSE",
+  "sources": [
+    "us_aqi",
+    "temperature_2m",
+    "relative_humidity_2m",
+    "wind_speed_10m",
+    "precipitation",
+    "uv_index"
+  ],
+  "note": "Final holdout was examined in earlier experiments. Candidate is not deployed."
+}
