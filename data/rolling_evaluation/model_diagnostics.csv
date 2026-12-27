@@ -1,0 +1,69 @@
+metric,fold,component,best_epoch,validation_loss,converged,seasonal_order,optimizer,attempts
+temperature_c,validation_1,lstm,5.0,0.32493454217910767,,,,
+temperature_c,validation_1,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+temperature_c,validation_2,lstm,20.0,0.1892826110124588,,,,
+temperature_c,validation_2,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+temperature_c,validation_3,lstm,20.0,0.047746337950229645,,,,
+temperature_c,validation_3,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+temperature_c,final_holdout,lstm,20.0,0.10582214593887329,,,,
+temperature_c,final_holdout,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+humidity_pct,validation_1,lstm,20.0,0.42279231548309326,,,,
+humidity_pct,validation_1,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+humidity_pct,validation_2,lstm,20.0,0.12856930494308472,,,,
+humidity_pct,validation_2,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+humidity_pct,validation_3,lstm,20.0,0.09223781526088715,,,,
+humidity_pct,validation_3,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+humidity_pct,final_holdout,lstm,5.0,0.4255901575088501,,,,
+humidity_pct,final_holdout,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+precipitation_mm,validation_1,lstm,20.0,0.0032833325676620007,,,,
+precipitation_mm,validation_1,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+precipitation_mm,validation_2,lstm,3.0,0.02901620790362358,,,,
+precipitation_mm,validation_2,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+precipitation_mm,validation_3,lstm,4.0,0.3984752595424652,,,,
+precipitation_mm,validation_3,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+precipitation_mm,final_holdout,lstm,15.0,0.005478276405483484,,,,
+precipitation_mm,final_holdout,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+rain_probability,validation_1,lstm,15.0,0.17032034695148468,,,,
+rain_probability,validation_1,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+rain_probability,validation_2,lstm,3.0,0.5320668816566467,,,,
+rain_probability,validation_2,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+rain_probability,validation_3,lstm,6.0,1.5553569793701172,,,,
+rain_probability,validation_3,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+rain_probability,final_holdout,lstm,19.0,0.011721046641469002,,,,
+rain_probability,final_holdout,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+aqi,validation_1,lstm,20.0,2.9848122596740723,,,,
+aqi,validation_1,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+aqi,validation_2,lstm,10.0,0.42771655321121216,,,,
+aqi,validation_2,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+aqi,validation_3,lstm,20.0,1.7711386680603027,,,,
+aqi,validation_3,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+aqi,final_holdout,lstm,18.0,0.873195230960846,,,,
+aqi,final_holdout,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+uv_index,validation_1,lstm,20.0,0.29303044080734253,,,,
+uv_index,validation_1,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+uv_index,validation_2,lstm,20.0,0.138522207736969,,,,
+uv_index,validation_2,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+uv_index,validation_3,lstm,20.0,0.14824005961418152,,,,
+uv_index,validation_3,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+uv_index,final_holdout,lstm,20.0,0.13367542624473572,,,,
+uv_index,final_holdout,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+wind_speed_ms,validation_1,lstm,13.0,0.7675286531448364,,,,
+wind_speed_ms,validation_1,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+wind_speed_ms,validation_2,lstm,7.0,0.9115956425666809,,,,
+wind_speed_ms,validation_2,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+wind_speed_ms,validation_3,lstm,10.0,0.5661589503288269,,,,
+wind_speed_ms,validation_3,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+wind_speed_ms,final_holdout,lstm,19.0,0.3991677761077881,,,,
+wind_speed_ms,final_holdout,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+wind_direction_deg,validation_1,lstm,3.0,1.0856685638427734,,,,
+wind_direction_deg,validation_1,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+wind_direction_deg,validation_1,sarimax_1,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+wind_direction_deg,validation_2,lstm,9.0,0.778047502040863,,,,
+wind_direction_deg,validation_2,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+wind_direction_deg,validation_2,sarimax_1,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+wind_direction_deg,validation_3,lstm,19.0,0.9293637871742249,,,,
+wind_direction_deg,validation_3,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+wind_direction_deg,validation_3,sarimax_1,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+wind_direction_deg,final_holdout,lstm,11.0,0.8345885276794434,,,,
+wind_direction_deg,final_holdout,sarimax_0,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
+wind_direction_deg,final_holdout,sarimax_1,,,True,"(1, 0, 0, 24)",lbfgs,"(1, 0, 0, 24)/lbfgs: converged=True"
