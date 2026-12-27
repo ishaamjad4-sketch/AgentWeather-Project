@@ -1,0 +1,425 @@
+{
+  "issued_at": "2026-12-21T18:00:00",
+  "run_id": "20261221T130736634466Z",
+  "forecast": [
+    {
+      "valid_time": "2026-12-21T19:00:00.000",
+      "temperature_c": 14.700354727,
+      "humidity_pct": 73.3246188592,
+      "precipitation_mm": 0.0511760443,
+      "rain_probability": 0.05568359,
+      "aqi": 163.2432943631,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.9305824428,
+      "wind_direction_deg": 314.8822992929
+    },
+    {
+      "valid_time": "2026-12-21T20:00:00.000",
+      "temperature_c": 14.3992170894,
+      "humidity_pct": 77.2767276284,
+      "precipitation_mm": 0.0601586215,
+      "rain_probability": 0.05568359,
+      "aqi": 163.1006366091,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.9345668701,
+      "wind_direction_deg": 314.9493366998
+    },
+    {
+      "valid_time": "2026-12-21T21:00:00.000",
+      "temperature_c": 13.6386390757,
+      "humidity_pct": 81.4980034525,
+      "precipitation_mm": 0.0711906953,
+      "rain_probability": 0.05568359,
+      "aqi": 162.8522233908,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.9342474404,
+      "wind_direction_deg": 314.898445365
+    },
+    {
+      "valid_time": "2026-12-21T22:00:00.000",
+      "temperature_c": 12.2495211272,
+      "humidity_pct": 85.700572755,
+      "precipitation_mm": 0.08350554,
+      "rain_probability": 0.0500518792,
+      "aqi": 162.5169435796,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.9295876353,
+      "wind_direction_deg": 315.0074278521
+    },
+    {
+      "valid_time": "2026-12-21T23:00:00.000",
+      "temperature_c": 11.975586755,
+      "humidity_pct": 89.5978367781,
+      "precipitation_mm": 0.0962490109,
+      "rain_probability": 0.0500518792,
+      "aqi": 162.1196058618,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.920846726,
+      "wind_direction_deg": 315.1735712705
+    },
+    {
+      "valid_time": "2026-12-22T00:00:00.000",
+      "temperature_c": 11.9448257587,
+      "humidity_pct": 92.9950814794,
+      "precipitation_mm": 0.1071457738,
+      "rain_probability": 0.0411392101,
+      "aqi": 163.161092549,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.9015533485,
+      "wind_direction_deg": 315.1735712705
+    },
+    {
+      "valid_time": "2026-12-22T01:00:00.000",
+      "temperature_c": 11.8188332101,
+      "humidity_pct": 95.5232762049,
+      "precipitation_mm": 0.118127422,
+      "rain_probability": 0.0421322373,
+      "aqi": 162.7290027717,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.8865039035,
+      "wind_direction_deg": 328.0616155119
+    },
+    {
+      "valid_time": "2026-12-22T02:00:00.000",
+      "temperature_c": 9.3120182239,
+      "humidity_pct": 97.0810067224,
+      "precipitation_mm": 0.1270386865,
+      "rain_probability": 0.0475049972,
+      "aqi": 162.326587137,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.8696569435,
+      "wind_direction_deg": 328.1682469363
+    },
+    {
+      "valid_time": "2026-12-22T03:00:00.000",
+      "temperature_c": 9.3120182239,
+      "humidity_pct": 97.5619156664,
+      "precipitation_mm": 0.1332573711,
+      "rain_probability": 0.0498725609,
+      "aqi": 161.9832295265,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.852102274,
+      "wind_direction_deg": 328.4035647642
+    },
+    {
+      "valid_time": "2026-12-22T04:00:00.000",
+      "temperature_c": 9.3120182239,
+      "humidity_pct": 96.9330292822,
+      "precipitation_mm": 0.1363447745,
+      "rain_probability": 0.0498725609,
+      "aqi": 161.7242891151,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.8349779297,
+      "wind_direction_deg": 328.8828561307
+    },
+    {
+      "valid_time": "2026-12-22T05:00:00.000",
+      "temperature_c": 9.3120182239,
+      "humidity_pct": 95.2370045326,
+      "precipitation_mm": 0.1360755871,
+      "rain_probability": 0.0492792037,
+      "aqi": 161.5693721852,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.8193926196,
+      "wind_direction_deg": 330.8787272976
+    },
+    {
+      "valid_time": "2026-12-22T06:00:00.000",
+      "temperature_c": 9.3120182239,
+      "humidity_pct": 92.5892220965,
+      "precipitation_mm": 0.1324532451,
+      "rain_probability": 0.0492792037,
+      "aqi": 161.5309959906,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.8063501698,
+      "wind_direction_deg": 331.4605595377
+    },
+    {
+      "valid_time": "2026-12-22T07:00:00.000",
+      "temperature_c": 9.3120182239,
+      "humidity_pct": 89.1699233663,
+      "precipitation_mm": 0.1257096971,
+      "rain_probability": 0.0517449008,
+      "aqi": 161.6137357269,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.7966811147,
+      "wind_direction_deg": 332.1654243378
+    },
+    {
+      "valid_time": "2026-12-22T08:00:00.000",
+      "temperature_c": 9.5350191634,
+      "humidity_pct": 85.2119272949,
+      "precipitation_mm": 0.1162895963,
+      "rain_probability": 0.0517449008,
+      "aqi": 161.8139127388,
+      "uv_index": 0.2,
+      "wind_speed_ms": 1.7909860976,
+      "wind_direction_deg": 332.3477543942
+    },
+    {
+      "valid_time": "2026-12-22T09:00:00.000",
+      "temperature_c": 11.927426665,
+      "humidity_pct": 80.9847641686,
+      "precipitation_mm": 0.1048199989,
+      "rain_probability": 0.0517449008,
+      "aqi": 162.1198452151,
+      "uv_index": 0.65,
+      "wind_speed_ms": 1.7895949376,
+      "wind_direction_deg": 332.253393196
+    },
+    {
+      "valid_time": "2026-12-22T10:00:00.000",
+      "temperature_c": 14.7712199196,
+      "humidity_pct": 76.7763075639,
+      "precipitation_mm": 0.0920676307,
+      "rain_probability": 0.0527258949,
+      "aqi": 162.5126442843,
+      "uv_index": 1.35,
+      "wind_speed_ms": 1.7925441529,
+      "wind_direction_deg": 332.4942515165
+    },
+    {
+      "valid_time": "2026-12-22T11:00:00.000",
+      "temperature_c": 17.614514358,
+      "humidity_pct": 72.8731562385,
+      "precipitation_mm": 0.0788866363,
+      "rain_probability": 0.0473531351,
+      "aqi": 162.9675012601,
+      "uv_index": 1.95,
+      "wind_speed_ms": 1.7995744725,
+      "wind_direction_deg": 332.5858154811
+    },
+    {
+      "valid_time": "2026-12-22T12:00:00.000",
+      "temperature_c": 19.8002923388,
+      "humidity_pct": 69.5411029002,
+      "precipitation_mm": 0.0661603703,
+      "rain_probability": 0.046534647,
+      "aqi": 163.4553783124,
+      "uv_index": 1.95,
+      "wind_speed_ms": 1.8101485048,
+      "wind_direction_deg": 314.8958808615
+    },
+    {
+      "valid_time": "2026-12-22T13:00:00.000",
+      "temperature_c": 19.9025707581,
+      "humidity_pct": 67.0070208724,
+      "precipitation_mm": 0.0547411986,
+      "rain_probability": 0.046534647,
+      "aqi": 163.9449873476,
+      "uv_index": 1.65,
+      "wind_speed_ms": 1.82348736,
+      "wind_direction_deg": 314.8958808615
+    },
+    {
+      "valid_time": "2026-12-22T14:00:00.000",
+      "temperature_c": 19.9025707581,
+      "humidity_pct": 65.4434030527,
+      "precipitation_mm": 0.0453924105,
+      "rain_probability": 0.046534647,
+      "aqi": 164.4049222403,
+      "uv_index": 1.1,
+      "wind_speed_ms": 1.8386237303,
+      "wind_direction_deg": 314.9197471442
+    },
+    {
+      "valid_time": "2026-12-22T15:00:00.000",
+      "temperature_c": 19.9025707581,
+      "humidity_pct": 64.9566068064,
+      "precipitation_mm": 0.0387362024,
+      "rain_probability": 0.0461017152,
+      "aqi": 164.8057991088,
+      "uv_index": 0.5,
+      "wind_speed_ms": 1.85446781,
+      "wind_direction_deg": 314.9197471442
+    },
+    {
+      "valid_time": "2026-12-22T16:00:00.000",
+      "temperature_c": 19.8951829369,
+      "humidity_pct": 65.5796058884,
+      "precipitation_mm": 0.0352112754,
+      "rain_probability": 0.0461017152,
+      "aqi": 165.1222587782,
+      "uv_index": 0.15,
+      "wind_speed_ms": 1.8698815645,
+      "wind_direction_deg": 315.0648358336
+    },
+    {
+      "valid_time": "2026-12-22T17:00:00.000",
+      "temperature_c": 17.3377555548,
+      "humidity_pct": 67.2697433358,
+      "precipitation_mm": 0.0350429393,
+      "rain_probability": 0.0461017152,
+      "aqi": 165.3346949661,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.8837562849,
+      "wind_direction_deg": 315.0598661792
+    },
+    {
+      "valid_time": "2026-12-22T18:00:00.000",
+      "temperature_c": 15.1430549609,
+      "humidity_pct": 69.9116384696,
+      "precipitation_mm": 0.0382277577,
+      "rain_probability": 0.0398030367,
+      "aqi": 165.4305904186,
+      "uv_index": 0.0,
+      "wind_speed_ms": 1.8950881449,
+      "wind_direction_deg": 315.0598661792
+    }
+  ],
+  "alerts": [
+    {
+      "code": "air_quality",
+      "valid_time": "2026-12-22T18:00:00.000",
+      "message": "US AQI may reach 165.",
+      "audiences": {
+        "general public": "Check local air quality guidance before strenuous outdoor activity.",
+        "sensitive groups": "Consider reducing prolonged outdoor exertion and follow local guidance.",
+        "outdoor workers": "Plan rest breaks and review workplace air quality guidance."
+      }
+    }
+  ],
+  "report": "**Gujranwala weather outlook**\n\nFrom 2026-12-21T19:00:00.000 to 2026-12-22T18:00:00.000, temperatures are forecast at 9.3 to 19.9°C. Humidity ranges from 65 to 97.6%, with wind speeds of 1.8 to 1.9 m/s. The hourly precipitation range is 0 to 0.1 mm, with rain probability 0 to 0.1 (0 to 1). US AQI is forecast at 161.5 to 165.4 and UV at 0 to 1.9. US AQI may reach 165.",
+  "report_date": "2026-12-21",
+  "drift": {
+    "events": [
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "temperature_c",
+        "type": "data",
+        "score": 6.270751667144364,
+        "threshold": 0.25,
+        "action": "retrain_requested"
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "temperature_c",
+        "type": "model",
+        "score": null,
+        "threshold": 1.5,
+        "action": "none",
+        "sample_count": 0
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "humidity_pct",
+        "type": "data",
+        "score": 0.25278458767162837,
+        "threshold": 0.25,
+        "action": "retrain_requested"
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "humidity_pct",
+        "type": "model",
+        "score": null,
+        "threshold": 1.5,
+        "action": "none",
+        "sample_count": 0
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "precipitation_mm",
+        "type": "data",
+        "score": 0.0,
+        "threshold": 0.25,
+        "action": "none"
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "precipitation_mm",
+        "type": "model",
+        "score": null,
+        "threshold": 1.5,
+        "action": "none",
+        "sample_count": 0
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "rain_probability",
+        "type": "data",
+        "score": 0.2890815381133874,
+        "threshold": 0.25,
+        "action": "retrain_requested"
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "rain_probability",
+        "type": "model",
+        "score": null,
+        "threshold": 1.5,
+        "action": "none",
+        "sample_count": 0
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "aqi",
+        "type": "data",
+        "score": 3.7095221928258804,
+        "threshold": 0.25,
+        "action": "retrain_requested"
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "aqi",
+        "type": "model",
+        "score": null,
+        "threshold": 1.5,
+        "action": "none",
+        "sample_count": 0
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "uv_index",
+        "type": "data",
+        "score": 0.7551288680813647,
+        "threshold": 0.25,
+        "action": "retrain_requested"
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "uv_index",
+        "type": "model",
+        "score": null,
+        "threshold": 1.5,
+        "action": "none",
+        "sample_count": 0
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "wind_speed_ms",
+        "type": "data",
+        "score": 0.12825737861743658,
+        "threshold": 0.25,
+        "action": "none"
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "wind_speed_ms",
+        "type": "model",
+        "score": null,
+        "threshold": 1.5,
+        "action": "none",
+        "sample_count": 0
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "wind_direction_deg",
+        "type": "data",
+        "score": 0.4310271478665851,
+        "threshold": 0.25,
+        "action": "retrain_requested"
+      },
+      {
+        "time": "2026-12-21T13:13:57.474371+00:00",
+        "metric": "wind_direction_deg",
+        "type": "model",
+        "score": null,
+        "threshold": 1.5,
+        "action": "none",
+        "sample_count": 0
+      }
+    ],
+    "retrain_requested": true
+  }
+}

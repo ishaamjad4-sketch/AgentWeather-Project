@@ -14,6 +14,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from src.config import CITY, DATA_DIR
+from dashboard.analytics import render_analytics
 
 
 st.set_page_config(page_title="AgentWeather", page_icon="🌤️", layout="wide")
@@ -77,19 +78,29 @@ else:
                 st.error(f"Collection failed. {error}")
 
 forecast_path = DATA_DIR / "hourly_forecast.csv"
+snapshot_forecast = DATA_DIR / "dashboard_evidence" / "forecast_snapshot.csv"
+if not forecast_path.exists() and snapshot_forecast.exists():
+    forecast_path = snapshot_forecast
 st.header("Next 24 hours")
 if forecast_path.exists():
+    if forecast_path == snapshot_forecast:
+        st.info("Showing an archived forecast example. Live forecasts require the connected pipeline.")
     forecast = pd.read_csv(forecast_path, parse_dates=["valid_time"])
     metric = st.selectbox("Forecast metric", [column for column in forecast if column != "valid_time"])
     st.line_chart(forecast.set_index("valid_time")[metric])
-    st.dataframe(forecast, use_container_width=True)
+    st.dataframe(forecast, width="stretch")
     st.download_button("Download forecast CSV", forecast.to_csv(index=False), "hourly_forecast.csv", "text/csv")
 else:
     st.info("No hourly model forecast is available yet. Train the models and run the workflow.")
 
 state_path = DATA_DIR / "agent_state.json"
+snapshot_state = DATA_DIR / "dashboard_evidence" / "agent_snapshot.json"
+if not state_path.exists() and snapshot_state.exists():
+    state_path = snapshot_state
 st.header("Weather report and alerts")
 if state_path.exists():
+    if state_path == snapshot_state:
+        st.info("Showing an archived agent report.")
     state = json.loads(state_path.read_text(encoding="utf-8"))
     st.caption(f"Latest workflow run {state.get('issued_at', 'unknown')}")
     st.markdown(state.get("report", "Report unavailable."))
@@ -101,7 +112,7 @@ if state_path.exists():
     if not state.get("alerts"):
         st.info("No project alert thresholds were reached.")
     st.header("Drift monitoring")
-    st.dataframe(pd.DataFrame(state.get("drift", {}).get("events", [])), use_container_width=True)
+    st.dataframe(pd.DataFrame(state.get("drift", {}).get("events", [])), width="stretch")
 else:
     st.info("Agent activity will appear after the workflow runs.")
 
@@ -111,44 +122,7 @@ for label, filename in [("Failed calls", "failure_log.jsonl"), ("LLM call activi
         with st.expander(label):
             log = pd.read_json(path, lines=True).tail(100)
             visible = [column for column in ["time", "agent", "model", "status", "latency_ms"] if column in log]
-            st.dataframe(log[visible], use_container_width=True)
+            st.dataframe(log[visible], width="stretch")
 
-pointer = DATA_DIR / "hourly_models" / "current.json"
-if pointer.exists():
-    run_id = json.loads(pointer.read_text(encoding="utf-8"))["run_id"]
-    run_dir = pointer.parent / "runs" / run_id
-    metrics_path = run_dir / "validation_metrics.csv"
-    if metrics_path.exists():
-        st.header("Model validation")
-        metrics = pd.read_csv(metrics_path)
-        st.dataframe(metrics[metrics["lead_hours"] == "all"], use_container_width=True)
-        metric = st.selectbox("Validation metric", metrics["metric"].unique())
-        leads = metrics[(metrics["metric"] == metric) & (metrics["lead_hours"] != "all")].copy()
-        if not leads.empty:
-            leads["lead_hours"] = pd.to_numeric(leads["lead_hours"])
-            score = "brier" if metric == "rain_probability" else "rmse"
-            st.line_chart(leads.pivot(index="lead_hours", columns="model", values=score))
-    importance_path = run_dir / "feature_importance.csv"
-    if importance_path.exists():
-        importance = pd.read_csv(importance_path)
-        if not importance.empty:
-            st.header("Model explanations")
-            metric = st.selectbox("Explanation metric", importance["metric"].unique())
-            selected = importance[importance["metric"] == metric].nlargest(12, "importance")
-            st.caption(f"Method · {selected.iloc[0]['method']}. Importance indicates model association, not causation.")
-            st.bar_chart(selected.set_index("feature")["importance"])
 
-history = DATA_DIR / "training_features.csv"
-if history.exists():
-    st.header("Historical data exploration")
-    columns = ["temperature_2m", "relative_humidity_2m", "precipitation", "rain_event", "us_aqi", "uv_index", "wind_speed_10m", "wind_direction_10m"]
-    frame = pd.read_csv(history, usecols=["timestamp", *columns], parse_dates=["timestamp"])
-    metric = st.selectbox("Historical metric", columns)
-    values = pd.to_numeric(frame[metric], errors="coerce").dropna()
-    st.caption(f"{len(values):,} available values out of {len(frame):,} hourly rows")
-    if not values.empty:
-        st.write(values.describe())
-        histogram = pd.cut(values, bins=20).value_counts(sort=False)
-        histogram.index = histogram.index.astype(str)
-        st.bar_chart(histogram)
-        st.line_chart(frame.set_index("timestamp")[metric].tail(24 * 7))
+render_analytics(DATA_DIR)
