@@ -79,29 +79,46 @@ def eda_view(data_dir):
 
 
 def prospective_view(data_dir):
-    directory = data_dir / 'aqi_prospective'
-    status_path = directory / 'status.json'
+    published = Path(__file__).resolve().parent / "aqi_evidence"
+    local = data_dir / "aqi_prospective"
+    directory = published if (published / "status.json").is_file() else local
+    status_path = directory / "status.json"
     if status_path.is_file():
         try:
-            summary = json.loads(status_path.read_text(encoding='utf-8'))
+            summary = json.loads(status_path.read_text(encoding="utf-8"))
             a, b, c = st.columns(3)
-            a.metric('Forecast hours', summary.get('forecast_rows', 0))
-            b.metric('Matched hours', summary.get('matched_rows', 0))
-            c.metric('Scored origin days', summary.get('scored_origin_days', 0))
-            scores = read_csv(directory / 'scores.csv')
-            if not scores.empty and 'lead' in scores:
-                st.dataframe(scores[scores['lead'].astype(str).eq('all')], hide_index=True, width='stretch')
-                leads = scores[~scores['lead'].astype(str).eq('all')].copy()
+            a.metric("Forecast hours", summary.get("forecast_rows", 0), border=True)
+            b.metric("Matched hours", summary.get("matched_rows", 0), border=True)
+            c.metric("Scored origin days", summary.get("scored_origin_days", 0), border=True)
+            if summary.get("published_at"):
+                stamp = pd.to_datetime(summary["published_at"], utc=True).tz_convert("Asia/Karachi")
+                st.caption(f"Source: {summary.get('source', 'Published summary')} · Published {stamp:%d %b %Y, %H:%M} PKT")
+            else:
+                st.caption("Local ledger snapshot")
+            scores = read_csv(directory / "scores.csv")
+            if not scores.empty and {"lead", "model", "rmse"}.issubset(scores.columns):
+                if "model_id" in scores and scores["model_id"].nunique() > 1:
+                    ids = scores["model_id"].dropna().unique().tolist()
+                    selected_id = st.selectbox("Candidate model version", ids, key="prospective_model")
+                    scores = scores[scores["model_id"].eq(selected_id)]
+                overall = scores[scores["lead"].astype(str).eq("all")]
+                if not overall.empty:
+                    st.subheader("Overall performance")
+                    st.dataframe(overall, hide_index=True, width="stretch", alt="AQI candidate and baseline scores")
+                leads = scores[~scores["lead"].astype(str).eq("all")].copy()
                 if not leads.empty:
-                    leads['lead'] = pd.to_numeric(leads['lead'])
-                    st.line_chart(leads.pivot_table(index="lead", columns="model", values="rmse"), alt="Prospective AQI error by forecast lead")
-            st.caption('Local ledger snapshot. Hourly forecasts overlap and are not independent days.')
-        except (ValueError, KeyError, json.JSONDecodeError):
-            st.warning('The local prospective snapshot could not be read.')
+                    leads["lead"] = pd.to_numeric(leads["lead"])
+                    chart = leads.pivot_table(index="lead", columns="model", values="rmse")
+                    st.line_chart(chart, x_label="Lead hours", y_label="RMSE", alt="Prospective AQI error by forecast lead")
+            else:
+                st.info("Scores will appear as forecast hours mature.")
+            st.caption("Hourly forecasts overlap. Reference AQI values are provider-modelled estimates.")
+        except (ValueError, KeyError, TypeError):
+            st.warning("The published evaluation summary could not be read.")
     else:
-        st.info('No local prospective snapshot is available in this deployment.')
-    st.markdown(f'[View GitHub Actions runs and downloadable snapshots]({WORKFLOW_URL})')
-    st.caption('GitHub Actions snapshots are separate from the local ledger and are not automatically loaded here.')
+        st.info("No evaluation summary has been published yet.")
+    st.markdown(f"[View GitHub Actions runs and downloadable snapshots]({WORKFLOW_URL})")
+
 
 
 def explanation_view(data_dir):

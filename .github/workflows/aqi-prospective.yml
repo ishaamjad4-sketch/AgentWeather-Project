@@ -79,3 +79,17 @@ jobs:
             data/aqi_prospective/matched.csv
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish dashboard summary
+        run: |
+          git pull --rebase origin main
+          python -m src.publish_aqi_snapshot --source data/aqi_prospective --destination dashboard/aqi_evidence
+          git add -- dashboard/aqi_evidence
+          if git diff --cached --quiet; then
+            echo 'No summary changes to publish.'
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Update prospective AQI dashboard summary'
+            git push origin HEAD:main
+          fi
