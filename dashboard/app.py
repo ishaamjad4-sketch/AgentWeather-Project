@@ -79,9 +79,9 @@ else:
 
 @st.cache_data(ttl=900, max_entries=1)
 def live_project_forecast():
-    from src.hourly_models import generate_forecast
+    from dashboard.live_forecast import forecast_from_bundle
 
-    return generate_forecast(registry=BASE_DIR / "dashboard" / "model_registry", persist=False)
+    return forecast_from_bundle(BASE_DIR / "dashboard" / "model_registry")
 
 
 st.header("Next 24 hours")
@@ -93,7 +93,6 @@ except Exception as error:
     live = False
     import logging
     logging.getLogger(__name__).exception("Live forecast failed")
-    st.caption(f"Forecast error: {type(error).__name__}: {error}")
     st.warning(f"Live forecast unavailable ({type(error).__name__}). Showing a saved example if available.")
     forecast_path = DATA_DIR / "hourly_forecast.csv"
     if not forecast_path.exists():
@@ -124,10 +123,10 @@ if not state_path.exists() and snapshot_state.exists():
     state_path = snapshot_state
 st.header("Weather report and alerts")
 if live and forecast is not None:
-    from agents.weather_report import write_report
+    from agents.weather_report import _fallback, _summary
 
     st.caption(f"Forecast starts {forecast.iloc[0]['valid_time']} · local time")
-    st.markdown(write_report(forecast, alerts, use_llm=False))
+    st.markdown(_fallback(_summary(forecast, alerts)))
 with st.expander("Previous workflow and drift monitoring"):
     if state_path.exists():
         if state_path == snapshot_state:
