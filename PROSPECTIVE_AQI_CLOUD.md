@@ -11,3 +11,20 @@ Open the workflow in the repository's Actions tab. A successful run includes an 
 The Actions cache can be evicted. A scheduled run without a cache stops to avoid silently discarding history. Download the most recent artifact before recovery. Keep that database as a backup. A manual run without a restored cache initializes a new ledger, so preserve prior snapshots for later reconciliation.
 
 The live forecasting registry remains unchanged. Review a fresh collection period before promoting the candidate.
+
+## Updating the dashboard summary
+
+The dashboard reads the compact summary in `dashboard/aqi_evidence` when present.
+The full ledger remains in the Actions artifact. The repository's Actions runner
+could not publish commits (HTTP 403), so summary publication is currently manual.
+
+Download and extract the latest successful `aqi-prospective-*` artifact, then run
+the following from the project root, replacing the source path with its extracted folder.
+
+```powershell
+python -m src.publish_aqi_snapshot --source "path-to-extracted-artifact" --destination dashboard/aqi_evidence --origin "GitHub Actions"
+```
+
+Commit and push the two files in `dashboard/aqi_evidence` to update Streamlit.
+The displayed publication time is the export time. Forecast hours may be recorded
+before any hours have matured for scoring.
