@@ -91,6 +91,9 @@ try:
     st.success("Live project-model forecast · refreshed at most every 15 minutes")
 except Exception as error:
     live = False
+    import logging
+    logging.getLogger(__name__).exception("Live forecast failed")
+    st.caption(f"Forecast error: {type(error).__name__}: {error}")
     st.warning(f"Live forecast unavailable ({type(error).__name__}). Showing a saved example if available.")
     forecast_path = DATA_DIR / "hourly_forecast.csv"
     if not forecast_path.exists():
