@@ -63,11 +63,27 @@ def workflow_history():
     if "dashboard_evidence" in path.parts:
         st.caption("Archived workflow snapshot")
     st.markdown(state.get("report", "Report unavailable."))
+    st.subheader("Agent alerts")
+    alerts = state.get("alerts", [])
+    if not alerts:
+        st.caption("No alerts recorded for this workflow.")
+    for alert in alerts:
+        with st.expander(f"{alert.get('code', 'alert').replace('_', ' ').title()} · {alert.get('valid_time', 'Unknown time')}"):
+            st.write(alert.get("message", ""))
+            for audience, advice in alert.get("audiences", {}).items():
+                st.write(f"**{audience.title()}** · {advice}")
     st.subheader("Drift monitoring")
     events = pd.DataFrame(state.get("drift", {}).get("events", []))
     if events.empty:
         st.caption("No drift events recorded in this run.")
     else:
+        requested = int(events["action"].eq("retrain_requested").sum()) if "action" in events else 0
+        scored = int(events["score"].notna().sum()) if "score" in events else 0
+        a, b, c = st.columns(3)
+        a.metric("Scored checks", scored)
+        b.metric("Retraining flags", requested)
+        c.metric("Model checks", int(events["type"].eq("model").sum()) if "type" in events else 0)
+        st.caption("An empty score means there was insufficient data for that check.")
         st.dataframe(events, hide_index=True, width="stretch", alt="Drift events from the previous workflow")
     for label, filename in [("Failed calls", "failure_log.jsonl"), ("LLM call activity", "agent_calls.jsonl")]:
         log_path = DATA_DIR / filename
@@ -169,7 +185,7 @@ if not live:
     st.warning("Live data is currently unavailable. Any displayed forecast is a saved example.")
 
 overview, comparison, exploration, prospective, explanations, history = st.tabs([
-    "Forecast overview", "Model evaluation", "Data exploration", "Prospective AQI", "Explanations", "Workflow history"
+    "Forecast overview", "Model evaluation", "Data exploration", "Prospective AQI", "Explanations", "Agent activity"
 ])
 with overview:
     forecast_overview(forecast, live)

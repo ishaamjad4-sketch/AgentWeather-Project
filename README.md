@@ -2,6 +2,8 @@
 
 AgentWeather forecasts hourly weather and air quality for Gujranwala, Pakistan. It combines historical data, local models, a LangGraph workflow and a Streamlit dashboard.
 
+See [Project report](PROJECT_REPORT.md) for evaluation findings, agent limitations and submission evidence.
+
 ## What is implemented
 
 - Hourly forecasts for temperature, humidity, precipitation, rain probability, US AQI, UV, wind speed and wind direction for the next 24 hours.
