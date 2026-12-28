@@ -5,6 +5,7 @@ import shutil
 from datetime import datetime, timezone
 
 from src.config import BASE_DIR, DATA_DIR
+from src.bootstrap_data import seed_history
 from src.hourly_models import REGISTRY, train_hourly
 
 
@@ -12,9 +13,8 @@ def initialize():
     """Seed a fresh runner from the repository's existing model and history."""
     if not (REGISTRY / "current.json").exists():
         shutil.copytree(BASE_DIR / "dashboard" / "model_registry", REGISTRY, dirs_exist_ok=True)
-    history = DATA_DIR / "training_features.csv"
-    if not history.exists():
-        shutil.copyfile(DATA_DIR / "air_backfill" / "training_features_air_backfill.csv", history)
+    if not seed_history(DATA_DIR):
+        raise FileNotFoundError("Bundled training history is missing.")
 
 
 def main():
