@@ -2,6 +2,8 @@
 
 AgentWeather forecasts hourly weather and air quality for Gujranwala, Pakistan. It combines historical data, local models, a LangGraph workflow and a Streamlit dashboard.
 
+See [Project report](PROJECT_REPORT.md) for evaluation findings, agent limitations and submission evidence.
+
 ## What is implemented
 
 - Hourly forecasts for temperature, humidity, precipitation, rain probability, US AQI, UV, wind speed and wind direction for the next 24 hours.
@@ -53,6 +55,20 @@ python -m src.train_lstm --device auto
 Use `--device cuda` to require a compatible CUDA GPU. Install a PyTorch build compatible with your GPU environment. LSTM outputs and held-out scores are saved under data/lstm_runs/. This experiment is separate from the active hourly model and is not automatically deployed.
 
 ## Cloud and scheduling
+
+The scheduled workflow also supports standalone operation when the cloud
+enablement variable is unset. It seeds the model from
+`dashboard/model_registry` and history from the saved air backfill, then runs
+the forecast and agents hourly. Daily training and pending drift requests
+refresh the local model state. GitHub Actions cache carries state between runs.
+Use the workflow's manual bootstrap mode to initialize it immediately.
+
+Standalone state is subject to cache eviction. Download workflow artifacts for
+evidence and keep a separate backup of model and ledger state when needed.
+After cache eviction, a new run seeds from the repository and prior local
+ledger history is unavailable. The deployed dashboard continues using its
+bundled model until a new bundle is published. Standalone operation does not
+create a Hopsworks feature store or model registry.
 
 Install the optional dependencies with `python -m pip install -r requirements-cloud.txt`. The cloud runner supports bootstrap, restore, sync, train and train-if-requested actions. Bootstrap creates feature data and publishes model artifacts to the configured Hopsworks project. Configure HOPSWORKS_API_KEY and HOPSWORKS_PROJECT in your environment before running it.
 

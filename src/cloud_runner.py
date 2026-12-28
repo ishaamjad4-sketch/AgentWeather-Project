@@ -208,7 +208,9 @@ def main() -> None:
     project = connect()
     if args.action == "bootstrap":
         history = DATA_DIR / "training_features.csv"
-        if not history.exists():
+        from src.bootstrap_data import seed_history
+
+        if not seed_history(DATA_DIR):
             from src.historical_backfill import backfill
 
             backfill(date(2022, 8, 1), date.today() - timedelta(days=5), history)

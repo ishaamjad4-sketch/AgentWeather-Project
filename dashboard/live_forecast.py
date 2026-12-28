@@ -6,6 +6,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from src.config import TIMEZONE
 from src.hourly_models import (
     FORECAST_FEATURES, _add_lead_features, _bound, _predict, fetch_recent_frame,
 )
@@ -19,6 +20,9 @@ def forecast_from_bundle(registry: Path) -> pd.DataFrame:
     if len(frame) < 48:
         raise ValueError("At least 48 hours of recent data are required.")
     origin = pd.Timestamp(frame.iloc[-1]["timestamp"])
+    now = pd.Timestamp.now(tz=TIMEZONE).floor("h").tz_localize(None)
+    if origin > now or now - origin > pd.Timedelta(hours=2):
+        raise ValueError("Recent inputs are outside the accepted forecast window.")
     forecast = pd.DataFrame({"valid_time": [origin + pd.Timedelta(hours=h) for h in range(1, 25)]})
     for metric, info in manifest["metrics"].items():
         if info["model"] == "naive_24h":
@@ -34,4 +38,6 @@ def forecast_from_bundle(registry: Path) -> pd.DataFrame:
             ], ignore_index=True)[columns]
             predictions = _predict(model, metric, inputs)
         forecast[metric] = _bound(metric, np.asarray(predictions, dtype=float))
+    if not np.isfinite(forecast.drop(columns="valid_time").to_numpy(dtype=float)).all():
+        raise ValueError("The forecast contains missing or non-finite values.")
     return forecast
