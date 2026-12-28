@@ -97,7 +97,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
-      HOPSWORKS_PROJECT: ${{ vars.HOPSWORKS_PROJECT }}
+      HOPSWORKS_PROJECT: ${{ vars.HOPSWORKS_PROJECT || 'AgentWeatherGujranwala' }}
+      HOPSWORKS_HOST: ${{ vars.HOPSWORKS_HOST || 'eu-west.cloud.hopsworks.ai' }}
       CITY: ${{ vars.CITY || 'Gujranwala' }}
       COUNTRY: ${{ vars.COUNTRY || 'PK' }}
       LATITUDE: ${{ vars.LATITUDE || '32.1877' }}
