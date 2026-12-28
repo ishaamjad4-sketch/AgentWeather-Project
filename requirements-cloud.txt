@@ -1,4 +1,8 @@
 -r requirements.txt
--r dashboard/requirements.txt
-hopsworks[python]
+numpy==2.4.6
+pandas==2.3.3
+scipy==1.18.1
+scikit-learn==1.10.0
+joblib==1.6.0
+hopsworks==5.2.5
 deltalake
