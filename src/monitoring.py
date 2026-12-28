@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
-from src.config import DATA_DIR
+from src.config import DATA_DIR, TIMEZONE
 
 
 DATA_DRIFT_THRESHOLD = 0.25
@@ -52,6 +52,19 @@ def _observed(frame: pd.DataFrame, source: str) -> pd.Series:
     return values
 
 
+def _utc_times(values: pd.Series) -> pd.Series:
+    """Normalize mixed restored timestamps, treating naive values as local."""
+    def convert(value):
+        if pd.isna(value):
+            return pd.NaT
+        stamp = pd.Timestamp(value)
+        if stamp.tzinfo is None:
+            stamp = stamp.tz_localize(TIMEZONE)
+        return stamp.tz_convert("UTC")
+
+    return pd.to_datetime(values.map(convert), utc=True)
+
+
 def population_stability(reference: pd.Series, live: pd.Series) -> float | None:
     reference = reference.dropna().to_numpy(dtype=float)
     live = live.dropna().to_numpy(dtype=float)
@@ -81,6 +94,11 @@ def check_drift(run_id: str) -> dict:
     reference = pd.read_csv(reference_path, parse_dates=["timestamp"]).tail(24 * 90) if reference_path.exists() else None
     live = pd.read_csv(live_path, parse_dates=["timestamp"]).tail(72) if live_path.exists() else None
     ledger = pd.read_csv(ledger_path, parse_dates=["issued_at", "valid_time"]) if ledger_path.exists() else None
+    if live is not None:
+        live["timestamp"] = _utc_times(live["timestamp"])
+    if ledger is not None:
+        for column in ("issued_at", "valid_time"):
+            ledger[column] = _utc_times(ledger[column])
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {"metrics": {}}
     events = []
     for metric, source in METRICS.items():
