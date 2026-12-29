@@ -16,7 +16,7 @@ from src.config import CITY, DATA_DIR, LATITUDE, LONGITUDE, TIMEZONE
 from src.historical_backfill import (
     AIR_VARIABLES, WEATHER_VARIABLES, build_training_frame, fetch_recent_air_history, fetch_weather_history,
 )
-from src.hourly_models import REGISTRY, train_hourly
+from src.hourly_models import METRICS, REGISTRY, train_hourly
 
 
 LOCATION = f"{CITY}:{LATITUDE:.4f}:{LONGITUDE:.4f}"
@@ -70,6 +70,10 @@ def push_features(project, name: str, path: Path, include_targets: bool) -> None
     timestamps = _milliseconds(frame.pop("timestamp"))
     if not include_targets:
         frame = frame[[column for column in frame if not column.startswith("target_")]]
+        # The existing live group shares the historical schema. Keep its
+        # target columns null because future outcomes are not yet available.
+        for source in METRICS.values():
+            frame[f"target_{source}_h24"] = float("nan")
     # Keep a stable numeric schema across local and cloud pandas versions.
     for column in frame:
         frame[column] = pd.to_numeric(frame[column], errors="coerce").astype("float64")

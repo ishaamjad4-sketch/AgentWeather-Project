@@ -1,13 +1,30 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 import pandas as pd
 
-from src.cloud_runner import _write_group
+from src.cloud_runner import METRICS, _write_group, push_features
 from src.managed_writes import write_frame
 
 
 class ManagedWritesTests(unittest.TestCase):
+    def test_live_features_keep_schema_without_future_labels(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "live.csv"
+            pd.DataFrame({
+                "timestamp": ["2026-12-29 10:00:00"],
+                "temperature_2m": [12.0],
+                "target_temperature_2m_h24": [99.0],
+            }).to_csv(path, index=False)
+            with patch("src.cloud_runner._write_group") as write:
+                push_features(object(), "live", path, include_targets=False)
+            frame = write.call_args.args[1]
+            targets = [f"target_{source}_h24" for source in METRICS.values()]
+            self.assertTrue(frame[targets].isna().all().all())
+            self.assertEqual(frame["temperature_2m"].iloc[0], 12.0)
+
     def test_routes_cloud_writes_to_managed_job(self):
         with patch.dict("os.environ", {"AGENTWEATHER_MANAGED_WRITES": "1"}), patch(
             "src.managed_writes.write_frame"
