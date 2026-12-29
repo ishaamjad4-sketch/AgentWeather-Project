@@ -38,7 +38,8 @@ The smoke run uses historical inputs. It does not verify live API ingestion, clo
   drift-triggered cloud training run.
 - [ ] Refresh registry metadata from an authenticated environment. The local
   check on 29 December returned unavailable.
-- [ ] Capture final dashboard screenshots and attach the latest workflow logs.
+- [x] Capture dashboard screenshots and link workflow logs in
+  [submission evidence](submission_evidence/README.md).
 - [ ] Collect independently verified alert outcomes before reporting precision
   or recall. Existing alert and fallback tests verify execution only.
 

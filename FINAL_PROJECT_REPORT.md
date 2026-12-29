@@ -87,6 +87,14 @@ false positives, LLM latency and failures over a longer period.
   live model output, an air-quality alert and a weather briefing. Its first
   displayed forecast hour was 15:00 PKT. This verifies the rendered forecast
   page and does not establish forecast accuracy.
+- [Run 45](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52494877460)
+  verified the three feature groups and one registered model version.
+- [Run 48](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52498582522)
+  completed a manual live forecast and cloud synchronization. It reported no
+  drift-triggered retraining. A subsequent fix recovers 192 legacy ledger
+  rows with misordered fields when restoring the cloud state.
+- The current local suite passes 24 tests. Dashboard screenshots and links
+  to workflow logs are in [submission evidence](submission_evidence/README.md).
 
 ## Remaining operational work
 

@@ -129,6 +129,32 @@ def push_records(project) -> None:
                  event_time="event_time_ms", description="Forecast ledger, observations and agent logs")
 
 
+def normalize_ledger_record(record: dict) -> dict:
+    """Recover the legacy CSV column order when its field types identify it."""
+    from src.monitoring import parse_utc_time
+
+    run_id = record.get("issued_at")
+    metric = record.get("run_id")
+    if not (isinstance(run_id, str) and len(run_id) == 22 and run_id[8] == "T"
+            and run_id.endswith("Z") and isinstance(metric, str) and metric in METRICS):
+        return record
+    try:
+        parse_utc_time(run_id)
+        valid_time = record["metric"]
+        issued_at = record["forecast"]
+        if not isinstance(valid_time, str) or not isinstance(issued_at, str):
+            return record
+        if pd.isna(parse_utc_time(valid_time)) or pd.isna(parse_utc_time(issued_at)):
+            return record
+        forecast = float(record["valid_time"])
+        if not pd.notna(forecast):
+            return record
+    except (KeyError, ValueError, TypeError, OverflowError):
+        return record
+    return {"issued_at": issued_at, "run_id": run_id, "valid_time": valid_time,
+            "metric": metric, "forecast": forecast}
+
+
 def pull_records(project) -> None:
     frame = project.get_feature_store().get_feature_group(RECORDS, version=1).read(dataframe_type="pandas")
     frame = frame[frame["location_id"] == LOCATION].sort_values("event_time_ms")
@@ -136,7 +162,14 @@ def pull_records(project) -> None:
     for kind, rows in frame.groupby("kind"):
         records = [json.loads(payload) for payload in rows["payload"]]
         if kind in CSV_RECORDS:
-            pd.DataFrame(records).to_csv(DATA_DIR / CSV_RECORDS[kind], index=False)
+            if kind == "forecast_ledger":
+                records = [normalize_ledger_record(record) for record in records]
+            restored = pd.DataFrame(records)
+            if kind == "forecast_ledger":
+                restored = restored.drop_duplicates(
+                    ["issued_at", "run_id", "valid_time", "metric"], keep="last"
+                )
+            restored.to_csv(DATA_DIR / CSV_RECORDS[kind], index=False)
         elif kind in JSONL_RECORDS:
             (DATA_DIR / JSONL_RECORDS[kind]).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")
         elif kind in JSON_RECORDS:

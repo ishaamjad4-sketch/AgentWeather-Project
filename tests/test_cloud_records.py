@@ -10,6 +10,23 @@ from src import cloud_runner
 
 
 class CloudRecordTests(unittest.TestCase):
+    def test_legacy_ledger_order_is_recovered_idempotently(self):
+        legacy = {"issued_at": "20261221T130736634466Z", "run_id": "aqi",
+                  "valid_time": "175.2", "metric": "2026-12-22T14:00:00",
+                  "forecast": "2026-12-21T18:00:00"}
+        expected = {"issued_at": "2026-12-21T18:00:00",
+                    "run_id": "20261221T130736634466Z",
+                    "valid_time": "2026-12-22T14:00:00", "metric": "aqi", "forecast": 175.2}
+        restored = cloud_runner.normalize_ledger_record(legacy)
+        self.assertEqual(restored, expected)
+        self.assertEqual(cloud_runner.normalize_ledger_record(restored), expected)
+
+    def test_unrecognized_ledger_record_is_unchanged(self):
+        record = {"issued_at": "20261221T130736634466Z", "run_id": "aqi",
+                  "valid_time": "invalid", "metric": "2026-12-22T14:00:00",
+                  "forecast": "2026-12-21T18:00:00"}
+        self.assertEqual(cloud_runner.normalize_ledger_record(record), record)
+
     def test_compact_timestamp_is_preserved_in_record_event_time(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
