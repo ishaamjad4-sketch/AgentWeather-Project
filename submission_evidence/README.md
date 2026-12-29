@@ -26,6 +26,16 @@ cropped out.
   The drift check reported no retraining request. It logged 192 invalid
   timestamps from legacy rows, which the subsequent ledger restoration fix
   recovers using the original field mapping.
+- [Run 49](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52500365841)
+  succeeded after that change. Its drift check reported no new retraining
+  request and still logged 192 invalid timestamps. Scoring coverage needs
+  further review.
+
+## Awaiting verification
+
+- Successful automatic daily training on the 02:30 UTC schedule.
+- A genuine drift request linked to a completed cloud training run. The
+  historical completed record has no trigger provenance.
 
 These links open the original GitHub Actions logs. Manual training and registry
 verification do not establish a successful scheduled training run.

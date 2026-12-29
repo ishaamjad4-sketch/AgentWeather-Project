@@ -95,15 +95,26 @@ false positives, LLM latency and failures over a longer period.
   rows with misordered fields when restoring the cloud state.
 - The current local suite passes 24 tests. Dashboard screenshots and links
   to workflow logs are in [submission evidence](submission_evidence/README.md).
+- [Run 49](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52500365841)
+  succeeded after the ledger recovery change. It was manually started and
+  reported no new drift retraining request. The log still reported 192 invalid
+  timestamps, so drift scoring coverage needs further review.
+- A cloud record preview showed one pending request with four flagged events
+  and one completed training record without trigger provenance. The records
+  do not establish that drift caused the completed training.
 
 ## Remaining operational work
 
-Collect evidence of successful scheduled runs and a genuine
-drift-triggered training run. The cloud training workflow has succeeded
-manually. GitHub may delay scheduled events.
+Automatic daily training and genuine drift-triggered training are awaiting
+verification. Daily training is configured for 02:30 UTC (07:30 PKT).
+The last observed scheduled run, run 42, failed before the fixes. Manual
+cloud training and forecast runs have since succeeded. GitHub may delay
+scheduled events. Record the scheduled run result and, when drift occurs,
+the request and corresponding completed training with its trigger provenance.
 Verify model download and sample feature rows from the cloud environment.
-Capture dashboard screenshots and attach evaluation tables and workflow
-links to the submission. Keep credentials and raw private logs out of Git.
+Dashboard screenshots and workflow links are collected in
+[submission evidence](submission_evidence/README.md). Keep credentials and
+raw private logs out of Git.
 
 ## Reproduction
 

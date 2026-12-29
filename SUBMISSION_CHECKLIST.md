@@ -12,21 +12,33 @@ Deadline 10 January 2027.
 
 The smoke run uses historical inputs. It does not verify live API ingestion, cloud services or scheduled execution. Wind-direction summaries in the EDA tables use ordinary arithmetic and should be interpreted with care because angles wrap at 360 degrees.
 
-## Remaining evidence
+## Submission status
 
-- [ ] Run the live workflow and confirm forecast timestamps and all metrics.
-- [ ] Compare statistical, classical ML and LSTM results against the naive baseline on a common time-based evaluation period. Record metric coverage and limitations.
-- [ ] Review EDA plots and model explanations and describe findings in the report.
-- [ ] Verify drift-triggered retraining and record alert quality and LLM fallback behavior.
-- [ ] Verify Hopsworks feature storage and model registry in the project account.
-- [ ] Verify a successful scheduled GitHub Actions run and a drift-triggered training run.
-- [ ] Deploy the Streamlit dashboard and verify its public URL.
-- [ ] Finish the report with sources, imputation, model choices, issues and fixes, and agent performance.
-- [ ] Collect screenshots, validation tables and workflow logs for submission.
+- [x] Run the live workflow. See [run 49](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52500365841).
+- [x] Document chronological model comparisons, baseline scores and limitations
+  in [MODEL_COMPARISON.md](MODEL_COMPARISON.md) and
+  [BACKFILLED_EVALUATION_RESULTS.md](BACKFILLED_EVALUATION_RESULTS.md).
+- [x] Document EDA and model explanations in [FINAL_PROJECT_REPORT.md](FINAL_PROJECT_REPORT.md).
+- [x] Test drift-request handling and fallback reporting locally.
+- [x] Verify Hopsworks feature-group and model-registry metadata in
+  [run 45](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52494877460).
+- [x] Verify the [public Streamlit dashboard](https://agentweather-gujranwala.streamlit.app/).
+- [x] Document sources, imputation, model choices, issues and agent behavior
+  in the final report.
+- [x] Collect dashboard screenshots and link validation tables and workflow logs
+  in [submission evidence](submission_evidence/README.md).
+- [ ] Await verification of successful automatic daily training. The last
+  observed scheduled run, [run 42](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52431282499),
+  failed before the fixes. Daily training is configured for 02:30 UTC.
+- [ ] Await verification of genuine drift-triggered cloud training. A stored
+  pending request has four flagged events, but the historical completed
+  record lacks trigger provenance. Run 49 reported no new drift request.
+- [ ] Collect independently verified alert outcomes before reporting precision
+  or recall. Existing alert and fallback tests verify execution only.
 
 ## Verification update — 29 December 2026
 
-- [x] Local regression suite passed, 19 tests.
+- [x] Local regression suite passed, 24 tests.
 - [x] Cloud training and managed writes succeeded in
   [manual run 44](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52486395506).
 - [x] Daily training schedule restored to 02:30 UTC.
@@ -36,12 +48,9 @@ The smoke run uses historical inputs. It does not verify live API ingestion, clo
   29 December, 15:00 PKT.
 - [ ] Observe a successful automatic daily training run and a genuine
   drift-triggered cloud training run.
-- [ ] Refresh registry metadata from an authenticated environment. The local
-  check on 29 December returned unavailable.
+- [x] Refresh registry metadata from an authenticated environment in run 45.
 - [x] Capture dashboard screenshots and link workflow logs in
   [submission evidence](submission_evidence/README.md).
-- [ ] Collect independently verified alert outcomes before reporting precision
-  or recall. Existing alert and fallback tests verify execution only.
 
 Evaluation tables and limitations are documented in
 [FINAL_PROJECT_REPORT.md](FINAL_PROJECT_REPORT.md),
