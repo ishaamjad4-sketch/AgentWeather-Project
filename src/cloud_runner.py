@@ -51,6 +51,18 @@ def _local_times(milliseconds: pd.Series) -> pd.Series:
     return pd.to_datetime(milliseconds, unit="ms", utc=True).dt.tz_convert(TIMEZONE).dt.tz_localize(None)
 
 
+def _write_group(project, frame, **spec) -> None:
+    if os.getenv("AGENTWEATHER_MANAGED_WRITES") == "1":
+        from src.managed_writes import write_frame
+
+        write_frame(project, frame, **spec)
+        return
+    group = project.get_feature_store().get_or_create_feature_group(
+        version=1, statistics_config=False, **spec
+    )
+    group.insert(frame, operation="upsert", wait=True)
+
+
 def push_features(project, name: str, path: Path, include_targets: bool) -> None:
     if not path.exists():
         raise FileNotFoundError(path)
@@ -63,11 +75,8 @@ def push_features(project, name: str, path: Path, include_targets: bool) -> None
         frame[column] = pd.to_numeric(frame[column], errors="coerce").astype("float64")
     frame.insert(0, "timestamp_ms", timestamps)
     frame.insert(0, "location_id", LOCATION)
-    group = project.get_feature_store().get_or_create_feature_group(
-        name=name, version=1, primary_key=["location_id", "timestamp_ms"], event_time="timestamp_ms",
-        description="AgentWeather hourly features", statistics_config=False,
-    )
-    group.insert(frame, operation="upsert", wait=True)
+    _write_group(project, frame, name=name, primary_key=["location_id", "timestamp_ms"],
+                 event_time="timestamp_ms", description="AgentWeather hourly features")
 
 
 def pull_history(project) -> None:
@@ -112,11 +121,8 @@ def push_records(project) -> None:
     rows = _record_rows()
     if not rows:
         return
-    group = project.get_feature_store().get_or_create_feature_group(
-        name=RECORDS, version=1, primary_key=["record_id"], event_time="event_time_ms",
-        description="Forecast ledger, observations and agent logs", statistics_config=False,
-    )
-    group.insert(pd.DataFrame(rows), operation="upsert", wait=True)
+    _write_group(project, pd.DataFrame(rows), name=RECORDS, primary_key=["record_id"],
+                 event_time="event_time_ms", description="Forecast ledger, observations and agent logs")
 
 
 def pull_records(project) -> None:
