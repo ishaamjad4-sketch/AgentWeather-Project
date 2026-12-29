@@ -76,13 +76,23 @@ false positives, LLM latency and failures over a longer period.
 - Local regression tests verify that a pending drift request invokes
   training and records the result, and that a completed request skips it.
   Hosted drift-triggered training remains unverified.
+- [Cloud training run 44](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52486395506)
+  succeeded manually, including managed feature writes. The daily cloud
+  training schedule was restored to 02:30 UTC on the default branch.
+  A successful automatic training run has not yet been observed.
+- On 29 December, all 19 local regression tests passed. A fresh local
+  registry metadata check returned unavailable, so the feature-group and
+  model counts above are historical evidence.
+- On 29 December the public dashboard woke from inactivity and displayed
+  live model output, an air-quality alert and a weather briefing. Its first
+  displayed forecast hour was 15:00 PKT. This verifies the rendered forecast
+  page and does not establish forecast accuracy.
 
 ## Remaining operational work
 
-Configure the repository's Hopsworks credential through its secret store
-and set the project and cloud-enable variables before enabling the cloud
-schedule. Run forecast and training workflows, then collect evidence of
-successful scheduled runs and a genuine drift-triggered training run.
+Collect evidence of successful scheduled runs and a genuine
+drift-triggered training run. The cloud training workflow has succeeded
+manually. GitHub may delay scheduled events.
 Verify model download and sample feature rows from the cloud environment.
 Capture dashboard screenshots and attach evaluation tables and workflow
 links to the submission. Keep credentials and raw private logs out of Git.

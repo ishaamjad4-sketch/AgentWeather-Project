@@ -23,3 +23,26 @@ The smoke run uses historical inputs. It does not verify live API ingestion, clo
 - [ ] Deploy the Streamlit dashboard and verify its public URL.
 - [ ] Finish the report with sources, imputation, model choices, issues and fixes, and agent performance.
 - [ ] Collect screenshots, validation tables and workflow logs for submission.
+
+## Verification update — 29 December 2026
+
+- [x] Local regression suite passed, 19 tests.
+- [x] Cloud training and managed writes succeeded in
+  [manual run 44](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52486395506).
+- [x] Daily training schedule restored to 02:30 UTC.
+- [x] [Streamlit deployment](https://agentweather-gujranwala.streamlit.app/)
+  displayed live forecast output, an air-quality alert and a briefing after
+  waking from inactivity. The first displayed forecast hour was
+  29 December, 15:00 PKT.
+- [ ] Observe a successful automatic daily training run and a genuine
+  drift-triggered cloud training run.
+- [ ] Refresh registry metadata from an authenticated environment. The local
+  check on 29 December returned unavailable.
+- [ ] Capture final dashboard screenshots and attach the latest workflow logs.
+- [ ] Collect independently verified alert outcomes before reporting precision
+  or recall. Existing alert and fallback tests verify execution only.
+
+Evaluation tables and limitations are documented in
+[FINAL_PROJECT_REPORT.md](FINAL_PROJECT_REPORT.md),
+[MODEL_COMPARISON.md](MODEL_COMPARISON.md) and
+[BACKFILLED_EVALUATION_RESULTS.md](BACKFILLED_EVALUATION_RESULTS.md).
