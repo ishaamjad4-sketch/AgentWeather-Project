@@ -95,6 +95,8 @@ def pull_history(project) -> None:
 
 
 def _record_rows() -> list[dict]:
+    from src.monitoring import parse_utc_time
+
     records = []
     for kind, filename in CSV_RECORDS.items():
         path = DATA_DIR / filename
@@ -113,9 +115,7 @@ def _record_rows() -> list[dict]:
         payload = json.dumps(record, sort_keys=True, ensure_ascii=False, allow_nan=False)
         record_id = hashlib.sha256(f"{LOCATION}|{kind}|{payload}".encode()).hexdigest()
         stamp = record.get("time") or record.get("issued_at") or record.get("timestamp") or pd.Timestamp.now(tz="UTC").isoformat()
-        moment = pd.Timestamp(stamp)
-        if moment.tzinfo is None:
-            moment = moment.tz_localize(TIMEZONE)
+        moment = parse_utc_time(stamp)
         rows.append({"record_id": record_id, "location_id": LOCATION, "kind": kind,
                      "event_time_ms": int(moment.timestamp() * 1000), "payload": payload})
     return rows

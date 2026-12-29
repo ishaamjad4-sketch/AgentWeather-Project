@@ -53,21 +53,26 @@ def _observed(frame: pd.DataFrame, source: str) -> pd.Series:
     return values
 
 
+def parse_utc_time(value) -> pd.Timestamp:
+    """Parse ISO or compact UTC timestamps, treating naive values as local."""
+    if isinstance(value, str) and len(value) == 22 and value[8] == "T" and value[-1] == "Z":
+        stamp = pd.Timestamp(datetime.strptime(value, "%Y%m%dT%H%M%S%fZ").replace(tzinfo=timezone.utc))
+    else:
+        stamp = pd.Timestamp(value)
+    if stamp.tzinfo is None:
+        stamp = stamp.tz_localize(TIMEZONE)
+    return stamp.tz_convert("UTC")
+
+
 def _utc_times(values: pd.Series) -> pd.Series:
     """Normalize mixed restored timestamps, treating naive values as local."""
     def convert(value):
         if pd.isna(value):
             return pd.NaT
         try:
-            if isinstance(value, str) and len(value) == 22 and value[8] == "T" and value[-1] == "Z":
-                stamp = pd.Timestamp(datetime.strptime(value, "%Y%m%dT%H%M%S%fZ").replace(tzinfo=timezone.utc))
-            else:
-                stamp = pd.Timestamp(value)
+            return parse_utc_time(value)
         except (ValueError, TypeError, OverflowError):
             return pd.NaT
-        if stamp.tzinfo is None:
-            stamp = stamp.tz_localize(TIMEZONE)
-        return stamp.tz_convert("UTC")
 
     parsed = pd.to_datetime(values.map(convert), utc=True)
     invalid = int((values.notna() & parsed.isna()).sum())
