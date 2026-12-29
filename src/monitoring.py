@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime, timezone
 
 import numpy as np
@@ -57,12 +58,19 @@ def _utc_times(values: pd.Series) -> pd.Series:
     def convert(value):
         if pd.isna(value):
             return pd.NaT
-        stamp = pd.Timestamp(value)
+        try:
+            stamp = pd.Timestamp(value)
+        except (ValueError, TypeError, OverflowError):
+            return pd.NaT
         if stamp.tzinfo is None:
             stamp = stamp.tz_localize(TIMEZONE)
         return stamp.tz_convert("UTC")
 
-    return pd.to_datetime(values.map(convert), utc=True)
+    parsed = pd.to_datetime(values.map(convert), utc=True)
+    invalid = int((values.notna() & parsed.isna()).sum())
+    if invalid:
+        logging.getLogger(__name__).warning("Ignoring %d invalid timestamps in drift checks", invalid)
+    return parsed
 
 
 def population_stability(reference: pd.Series, live: pd.Series) -> float | None:
