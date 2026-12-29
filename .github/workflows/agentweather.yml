@@ -3,8 +3,7 @@ name: AgentWeather pipeline
 on:
   schedule:
     - cron: '0 * * * *'
-    - cron: '30 2 * * *'
-    - cron: '12 9 29 12 *'
+    - cron: '35 9 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -131,5 +130,5 @@ jobs:
           python -m src.cloud_runner sync
           python -m src.cloud_runner train-if-requested
       - name: Train daily or on request
-        if: ${{ github.event.schedule == '30 2 * * *' || github.event.schedule == '12 9 29 12 *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'train') }}
+        if: ${{ github.event.schedule == '35 9 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'train') }}
         run: python -m src.cloud_runner train
