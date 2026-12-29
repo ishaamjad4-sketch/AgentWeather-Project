@@ -239,9 +239,12 @@ def main() -> None:
             push_features(project, LIVE, DATA_DIR / "live_features.csv", False)
         push_records(project)
     else:
+        drift_request = None
         if args.action == "train-if-requested":
             request = DATA_DIR / "retraining_requested.json"
-            if not request.exists() or json.loads(request.read_text(encoding="utf-8")).get("status") == "completed":
+            if request.exists():
+                drift_request = json.loads(request.read_text(encoding="utf-8"))
+            if not drift_request or drift_request.get("status") != "pending":
                 print("No pending retraining request.")
                 return
         refresh_history()
@@ -250,8 +253,17 @@ def main() -> None:
         promoted = publish_run(project)
         from src.monitoring import write_json
 
-        write_json("retraining_requested.json", {"status": "completed", "time": datetime.now(timezone.utc).isoformat(),
-                                                 "run_id": run_dir.name, "promoted": promoted})
+        result = {"status": "completed", "time": datetime.now(timezone.utc).isoformat(),
+                  "run_id": run_dir.name, "promoted": promoted,
+                  "trigger": "drift" if drift_request else "scheduled_or_manual"}
+        if drift_request:
+            result["request_time"] = drift_request.get("time")
+            result["previous_run_id"] = drift_request.get("run_id")
+            result["trigger_metrics"] = [
+                event.get("metric") for event in drift_request.get("events", [])
+                if event.get("action") == "retrain_requested"
+            ]
+        write_json("retraining_requested.json", result)
         pull_best_run(project)
         push_records(project)
 
