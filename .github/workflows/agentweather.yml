@@ -14,6 +14,7 @@ on:
           - forecast
           - train
           - bootstrap
+          - verify
 
 concurrency:
   group: agentweather-cloud
@@ -121,7 +122,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'bootstrap' }}
         run: python -m src.cloud_runner bootstrap
       - name: Restore cloud state
-        if: ${{ github.event_name == 'schedule' || inputs.mode != 'bootstrap' }}
+        if: ${{ github.event_name == 'schedule' || (inputs.mode != 'bootstrap' && inputs.mode != 'verify') }}
         run: python -m src.cloud_runner restore
       - name: Generate hourly forecast and run agents
         if: ${{ github.event.schedule == '0 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
@@ -132,3 +133,6 @@ jobs:
       - name: Train daily or on request
         if: ${{ github.event.schedule == '30 2 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'train') }}
         run: python -m src.cloud_runner train
+      - name: Verify cloud registry metadata
+        if: ${{ github.event.schedule == '30 2 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'verify') }}
+        run: python -m src.cloud_status

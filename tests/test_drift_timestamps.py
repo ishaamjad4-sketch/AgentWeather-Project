@@ -24,7 +24,7 @@ class DriftTimestampTests(unittest.TestCase):
                 root / "observations.csv", index=False
             )
             pd.DataFrame({
-                "issued_at": ["2026-01-01T23:00:00"] * 23 + ["20261221T130736634466Z"],
+                "issued_at": ["2026-01-01T23:00:00"] * 23 + ["20260101T130736634466Z"],
                 "valid_time": [t.isoformat() if i % 2 else str(t) for i, t in enumerate(times)],
                 "metric": ["temperature_c"] * 24,
                 "run_id": ["test"] * 24,
@@ -36,5 +36,10 @@ class DriftTimestampTests(unittest.TestCase):
                 result = monitoring.check_drift("test")
             event = next(e for e in result["events"]
                          if e["metric"] == "temperature_c" and e["type"] == "model")
-            self.assertEqual(event["sample_count"], 23)
-            self.assertIsNone(event["score"])
+            self.assertEqual(event["sample_count"], 24)
+            self.assertAlmostEqual(event["score"], 0.5)
+
+    def test_compact_utc_and_invalid_timestamps(self):
+        parsed = monitoring._utc_times(pd.Series(["20261221T130736634466Z", "invalid"]))
+        self.assertEqual(parsed.iloc[0], pd.Timestamp("2026-12-21T13:07:36.634466Z"))
+        self.assertTrue(pd.isna(parsed.iloc[1]))

@@ -59,7 +59,10 @@ def _utc_times(values: pd.Series) -> pd.Series:
         if pd.isna(value):
             return pd.NaT
         try:
-            stamp = pd.Timestamp(value)
+            if isinstance(value, str) and len(value) == 22 and value[8] == "T" and value[-1] == "Z":
+                stamp = pd.Timestamp(datetime.strptime(value, "%Y%m%dT%H%M%S%fZ").replace(tzinfo=timezone.utc))
+            else:
+                stamp = pd.Timestamp(value)
         except (ValueError, TypeError, OverflowError):
             return pd.NaT
         if stamp.tzinfo is None:
