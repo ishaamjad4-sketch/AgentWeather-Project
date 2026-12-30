@@ -33,7 +33,10 @@ The smoke run uses historical inputs. It does not verify live API ingestion, clo
   daily training now uses off-peak `37 2 * * *` and hourly forecasts `23 * * * *`.
 - [ ] Await verification of genuine drift-triggered cloud training. A stored
   pending request has four flagged events, but the historical completed
-  record lacks trigger provenance. Run 49 reported no new drift request.
+  record lacks trigger provenance. Runs 49, 54 and 56 each reported no new
+  drift request and no pending request, so the earlier pending request was
+  consumed before the provenance fix. The mechanism is covered by local
+  tests; end-to-end cloud evidence awaits a natural drift event.
 - [ ] Collect independently verified alert outcomes before reporting precision
   or recall. Existing alert and fallback tests verify execution only.
 
@@ -47,11 +50,40 @@ The smoke run uses historical inputs. It does not verify live API ingestion, clo
   displayed live forecast output, an air-quality alert and a briefing after
   waking from inactivity. The first displayed forecast hour was
   29 December, 15:00 PKT.
-- [ ] Observe a successful automatic daily training run and a genuine
-  drift-triggered cloud training run.
+- [x] Observe a successful automatic daily training run: scheduled run 55
+  (30 December) completed training, managed writes and registry verification.
+- [ ] Observe a genuine drift-triggered cloud training run with trigger
+  provenance in the completed record.
 - [x] Refresh registry metadata from an authenticated environment in run 45.
 - [x] Capture dashboard screenshots and link workflow logs in
   [submission evidence](submission_evidence/README.md).
+
+## Verification update — 30 December 2026 (evening)
+
+- [x] Confirmed the scheduled-run failure root cause from the
+  [run 53](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52704935703)
+  log: `TypeError: unsupported operand type(s) for -: 'str' and 'float'`
+  in drift scoring, caused by restored ledger rows with string forecast
+  values and mixed timestamp formats. Runs 51 and 52 failed identically.
+  Run 50 failed separately on a transient Hopsworks writer job error
+  (`JobExecutionException`), now covered by the managed-writer retries.
+- [x] Verified the fix end to end:
+  [manual run 56](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52772822818)
+  on the fixed HEAD completed the previously failing step (forecast,
+  air-quality alert, fallback report, drift check, managed cloud writes
+  and sync). The drift check ignored 192 legacy invalid timestamps instead
+  of crashing.
+- [x] All 29 local regression tests pass on the fixed HEAD.
+- [x] Confirmed GitHub scheduler drops most hourly cron events (only three
+  schedule events fired on 30 December). Ingestion self-heals because every
+  run re-fetches the past 72 hours and deduplicates observations; each run
+  issues a fresh 24-hour forecast from the latest available hour.
+- [ ] Add the `GROQ_API_KEY` repository secret to enable LLM reports in CI.
+  Run 56 used the deterministic fallback because the secret is unset.
+  `GROQ_MODEL` now defaults to `llama-3.3-70b-versatile` in the workflow;
+  confirm that model id is still served in the Groq console.
+- [ ] Observe a scheduled hourly forecast run on the fixed HEAD (run 56
+  verified the same code path but was manually started).
 
 Evaluation tables and limitations are documented in
 [FINAL_PROJECT_REPORT.md](FINAL_PROJECT_REPORT.md),

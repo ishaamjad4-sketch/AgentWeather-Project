@@ -119,15 +119,31 @@ false positives, LLM latency and failures over a longer period.
   Hourly cloud forecasts are scheduled at `23 * * * *` and daily training at
   `37 2 * * *` (02:37 UTC / 07:37 PKT) to avoid top-of-hour and half-hour load.
   All 29 local tests pass.
+- [Manual run 56](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52772822818)
+  on 30 December verified the hardened pipeline end to end on the fixed HEAD:
+  24-hour forecast, an air-quality alert (US AQI near 166), the fallback
+  report, drift scoring that ignored 192 legacy invalid timestamps, managed
+  cloud writes and synchronization. It found no pending retraining request;
+  runs 49 and 54 also found none, so the earlier pending request was consumed
+  before trigger provenance was recorded. The Groq secret is unset in CI, so
+  the report used the deterministic fallback; the workflow now defaults
+  `GROQ_MODEL` to `llama-3.3-70b-versatile` so adding the `GROQ_API_KEY`
+  secret alone enables LLM reporting. Cloud runs now upload agent state,
+  drift, call and failure logs as workflow artifacts for submission evidence.
 
 ## Remaining operational work
 
-Automatic daily training is verified by scheduled run 55. A scheduled hourly
-forecast run after the off-peak cron change and a genuine drift-triggered
-training run remain to be observed. GitHub `schedule` events are best-effort and
-can be delayed or dropped under platform load regardless of runner health.
+Automatic daily training is verified by scheduled run 55, and the hardened
+hourly code path is verified by manual run 56. A scheduled hourly forecast
+run on the fixed HEAD and a genuine drift-triggered training run remain to
+be observed. GitHub `schedule` events are best-effort and can be delayed or
+dropped under platform load regardless of runner health; only three schedule
+events fired on 30 December. Dropped hourly events do not create data gaps
+because each run re-fetches the past 72 hours and deduplicates observations.
 When genuine drift occurs, record the pending request and corresponding
-completed training with its trigger provenance.
+completed training with its trigger provenance. Add the `GROQ_API_KEY`
+repository secret to enable LLM reporting in CI and confirm the default
+`GROQ_MODEL` id is still served by Groq.
 Verify model download and sample feature rows from the cloud environment.
 Dashboard screenshots and workflow links are collected in
 [submission evidence](submission_evidence/README.md). Keep credentials and
