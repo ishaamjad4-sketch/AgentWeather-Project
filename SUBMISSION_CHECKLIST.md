@@ -78,12 +78,22 @@ The smoke run uses historical inputs. It does not verify live API ingestion, clo
   schedule events fired on 30 December). Ingestion self-heals because every
   run re-fetches the past 72 hours and deduplicates observations; each run
   issues a fresh 24-hour forecast from the latest available hour.
+- [x] Verified the updated workflow in
+  [run 58](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52784760726):
+  forecast, alert, drift check and managed writes succeeded, and the new
+  agent-log artifact uploaded. `setup-uv` is pinned to v10.4.2 (run 57
+  failed at job setup because no floating `v10` tag exists).
+- [x] Confirmed from the run 58 artifact that wind-direction data drift is
+  currently detected (PSI 0.93 > 0.25) but held by the 24-hour retraining
+  cooldown after run 55's training. If it persists after 31 December
+  09:44 UTC, the next hourly run will create and consume a drift request
+  with trigger provenance — check the drift log and retraining record then.
 - [ ] Add the `GROQ_API_KEY` repository secret to enable LLM reports in CI.
   Run 56 used the deterministic fallback because the secret is unset.
   `GROQ_MODEL` now defaults to `llama-3.3-70b-versatile` in the workflow;
   confirm that model id is still served in the Groq console.
-- [ ] Observe a scheduled hourly forecast run on the fixed HEAD (run 56
-  verified the same code path but was manually started).
+- [ ] Observe a scheduled hourly forecast run on the fixed HEAD (runs 56
+  and 58 verified the same code path but were manually started).
 
 Evaluation tables and limitations are documented in
 [FINAL_PROJECT_REPORT.md](FINAL_PROJECT_REPORT.md),

@@ -130,6 +130,15 @@ false positives, LLM latency and failures over a longer period.
   `GROQ_MODEL` to `llama-3.3-70b-versatile` so adding the `GROQ_API_KEY`
   secret alone enables LLM reporting. Cloud runs now upload agent state,
   drift, call and failure logs as workflow artifacts for submission evidence.
+- [Run 58](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52784760726)
+  verified the updated workflow, including the agent-log artifact upload.
+  Run 57 failed at job setup because `setup-uv` has no floating `v10` tag;
+  the action is now pinned to v10.4.2. The run 58 artifact shows the daily
+  training candidate was retained but not promoted (the active model scored
+  better), and wind-direction data drift (PSI 0.93) is currently held by the
+  24-hour retraining cooldown. If that drift persists after 31 December
+  09:44 UTC, the next hourly run will create and consume a drift request
+  with trigger provenance.
 
 ## Remaining operational work
 
