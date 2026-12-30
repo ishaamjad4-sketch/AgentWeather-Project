@@ -117,7 +117,7 @@ jobs:
         with:
           python-version: '3.13'
           cache: pip
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Install dependencies
         run: uv pip install --system -r requirements-cloud.txt
       - name: Bootstrap cloud data and models
