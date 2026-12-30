@@ -1,9 +1,28 @@
 """Stage feature frames and execute writes inside Hopsworks."""
 
 import json
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
+
+
+def _run_with_retry(job, args: str, max_attempts: int = 3, base_delay: float = 20.0):
+    """Run a managed job, retrying transient execution or job-level failures."""
+    last_error: Exception | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            execution = job.run(args=args, await_termination=True)
+            if execution.success:
+                return execution
+            last_error = RuntimeError("Managed job returned an unsuccessful execution.")
+        except Exception as error:
+            last_error = error
+        if attempt < max_attempts:
+            time.sleep(base_delay * attempt)
+    raise RuntimeError(
+        f"Managed feature write failed after {max_attempts} attempts: {last_error}"
+    ) from last_error
 
 
 def write_frame(project, frame, *, name, primary_key, event_time, description):
@@ -36,6 +55,9 @@ def write_frame(project, frame, *, name, primary_key, event_time, description):
         config["appPath"] = script
         config["environmentName"] = "python-feature-pipeline"
         job = api.create_job(name="agentweather-cloud-writer", config=config)
-    execution = job.run(args=f"--stage {stage}", await_termination=True)
-    if not execution.success:
-        raise RuntimeError("Managed feature write failed; inspect the Hopsworks job execution.")
+    _run_with_retry(job, f"--stage {stage}")
+    try:
+        datasets.remove(stage)
+    except Exception:
+        # Cleanup is best-effort; a failed delete must not fail a completed write.
+        pass

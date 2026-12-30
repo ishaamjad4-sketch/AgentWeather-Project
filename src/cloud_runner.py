@@ -166,9 +166,12 @@ def pull_records(project) -> None:
                 records = [normalize_ledger_record(record) for record in records]
             restored = pd.DataFrame(records)
             if kind == "forecast_ledger":
-                restored = restored.drop_duplicates(
-                    ["issued_at", "run_id", "valid_time", "metric"], keep="last"
+                restored["forecast"] = pd.to_numeric(restored["forecast"], errors="coerce").replace(
+                    [float("inf"), float("-inf")], float("nan")
                 )
+                restored = restored.dropna(
+                    subset=["issued_at", "run_id", "valid_time", "metric", "forecast"]
+                ).drop_duplicates(["issued_at", "run_id", "valid_time", "metric"], keep="last")
             restored.to_csv(DATA_DIR / CSV_RECORDS[kind], index=False)
         elif kind in JSONL_RECORDS:
             (DATA_DIR / JSONL_RECORDS[kind]).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records), encoding="utf-8")

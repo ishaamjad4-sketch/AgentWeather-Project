@@ -78,8 +78,8 @@ false positives, LLM latency and failures over a longer period.
   Hosted drift-triggered training remains unverified.
 - [Cloud training run 44](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52486395506)
   succeeded manually, including managed feature writes. The daily cloud
-  training schedule was restored to 02:30 UTC on the default branch.
-  A successful automatic training run has not yet been observed.
+  training schedule was restored to 02:30 UTC on the default branch and was
+  later moved to off-peak `37 2 * * *` after multi-hour GitHub cron delays.
 - On 29 December, all 19 local regression tests passed. A fresh local
   registry metadata check returned unavailable, so the feature-group and
   model counts above are historical evidence.
@@ -93,7 +93,7 @@ false positives, LLM latency and failures over a longer period.
   completed a manual live forecast and cloud synchronization. It reported no
   drift-triggered retraining. A subsequent fix recovers 192 legacy ledger
   rows with misordered fields when restoring the cloud state.
-- The current local suite passes 24 tests. Dashboard screenshots and links
+- The local regression suite passes 29 tests. Dashboard screenshots and links
   to workflow logs are in [submission evidence](submission_evidence/README.md).
 - [Run 49](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52500365841)
   succeeded after the ledger recovery change. It was manually started and
@@ -105,16 +105,29 @@ false positives, LLM latency and failures over a longer period.
 - [Scheduled run 53](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52704935703)
   failed before training when drift scoring subtracted a numeric observation
   from a string forecast. The scorer now converts forecasts to numeric values
-  and excludes invalid values before deduplication. All 24 local tests passed.
+  and excludes invalid values before deduplication.
+- [Manual run 54](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52706046602)
+  succeeded after that fix, and [scheduled run 55](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52723239627)
+  completed daily training, managed feature and record writes, and registry
+  metadata verification. GitHub started the `30 2 * * *` event at 09:40 UTC
+  (about 7 hours 10 minutes late), confirming scheduler-level queue delays.
+- Hopsworks writer execution `359167` failed on a transient Delta/HDFS read
+  error (`Generic HdfsObjectStore error`). Managed writer jobs now retry failed
+  or exception-raising executions (3 attempts with backoff), and the writer
+  script retries transient Delta/HDFS upsert errors while failing fast on
+  schema mismatches. Staged CSV folders are deleted after successful writes.
+  Hourly cloud forecasts are scheduled at `23 * * * *` and daily training at
+  `37 2 * * *` (02:37 UTC / 07:37 PKT) to avoid top-of-hour and half-hour load.
+  All 29 local tests pass.
 
 ## Remaining operational work
 
-Automatic daily training and genuine drift-triggered training are awaiting
-verification. Daily training is configured for 02:30 UTC (07:30 PKT).
-The latest observed scheduled run, run 53, failed before training. Manual
-cloud training and forecast runs have since succeeded. GitHub may delay
-scheduled events. Record the scheduled run result and, when drift occurs,
-the request and corresponding completed training with its trigger provenance.
+Automatic daily training is verified by scheduled run 55. A scheduled hourly
+forecast run after the off-peak cron change and a genuine drift-triggered
+training run remain to be observed. GitHub `schedule` events are best-effort and
+can be delayed or dropped under platform load regardless of runner health.
+When genuine drift occurs, record the pending request and corresponding
+completed training with its trigger provenance.
 Verify model download and sample feature rows from the cloud environment.
 Dashboard screenshots and workflow links are collected in
 [submission evidence](submission_evidence/README.md). Keep credentials and

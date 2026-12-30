@@ -31,11 +31,15 @@ cropped out.
   request and still logged 192 invalid timestamps. Scoring coverage needs
   further review.
 
+## Verified scheduled training
+
+- [Scheduled run 55](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52723239627)
+  completed daily training, managed feature and record writes, and registry
+  verification on 30 December 2026 (the 02:30 UTC cron event started at 09:40 UTC
+  after a GitHub scheduler delay).
+
 ## Awaiting verification
 
-- Successful automatic daily training on the 02:30 UTC schedule.
+- A scheduled hourly forecast run after moving the hourly cron to `23 * * * *`.
 - A genuine drift request linked to a completed cloud training run. The
   historical completed record has no trigger provenance.
-
-These links open the original GitHub Actions logs. Manual training and registry
-verification do not establish a successful scheduled training run.

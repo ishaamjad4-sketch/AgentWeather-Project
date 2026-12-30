@@ -44,7 +44,26 @@ class ManagedWritesTests(unittest.TestCase):
 
     def test_failed_job_is_reported(self):
         project = Mock()
-        project.get_job_api.return_value.get_job.return_value.run.return_value.success = False
-        with self.assertRaises(RuntimeError):
+        job = project.get_job_api.return_value.get_job.return_value
+        job.run.return_value.success = False
+        with patch("src.managed_writes.time.sleep"), self.assertRaises(RuntimeError):
             write_frame(project, pd.DataFrame({"id": [1]}), name="history",
                         primary_key=["id"], event_time="id", description="History")
+        self.assertEqual(job.run.call_count, 3)
+        project.get_dataset_api.return_value.remove.assert_not_called()
+
+    def test_retries_transient_job_failure_then_cleans_stage(self):
+        project = Mock()
+        job = project.get_job_api.return_value.get_job.return_value
+        job.run.side_effect = [
+            RuntimeError("Generic HdfsObjectStore error"),
+            Mock(success=False),
+            Mock(success=True),
+        ]
+        with patch("src.managed_writes.time.sleep") as sleep:
+            write_frame(project, pd.DataFrame({"id": [1]}), name="history",
+                        primary_key=["id"], event_time="id", description="History")
+        self.assertEqual(job.run.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)
+        stage = job.run.call_args.kwargs["args"].split("--stage ", 1)[1]
+        project.get_dataset_api.return_value.remove.assert_called_once_with(stage)

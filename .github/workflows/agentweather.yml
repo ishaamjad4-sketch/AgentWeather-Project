@@ -2,8 +2,9 @@ name: AgentWeather pipeline
 
 on:
   schedule:
-    - cron: '0 * * * *'
-    - cron: '30 2 * * *'
+    # Off-peak UTC minutes reduce GitHub scheduler delays/drops at :00 and :30.
+    - cron: '23 * * * *'
+    - cron: '37 2 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -59,13 +60,13 @@ jobs:
           restore-keys: |
             agentweather-standalone-
       - name: Run hourly forecast and agents
-        if: ${{ github.event.schedule == '0 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
+        if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
         run: python -m src.standalone_runner forecast
       - name: Initialize standalone state
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'bootstrap' }}
         run: python -m src.standalone_runner bootstrap
       - name: Train standalone models
-        if: ${{ github.event.schedule == '30 2 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'train') }}
+        if: ${{ github.event.schedule == '37 2 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'train') }}
         run: python -m src.standalone_runner train
       - name: Save local feature and model state
         uses: actions/cache/save@v4
@@ -96,6 +97,7 @@ jobs:
   pipeline:
     if: ${{ vars.AGENTWEATHER_CLOUD_ENABLED == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
       HOPSWORKS_PROJECT: ${{ vars.HOPSWORKS_PROJECT || 'AgentWeatherGujranwala' }}
@@ -125,14 +127,14 @@ jobs:
         if: ${{ github.event_name == 'schedule' || (inputs.mode != 'bootstrap' && inputs.mode != 'verify') }}
         run: python -m src.cloud_runner restore
       - name: Generate hourly forecast and run agents
-        if: ${{ github.event.schedule == '0 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
+        if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
         run: |
           python workflow.py
           python -m src.cloud_runner sync
           python -m src.cloud_runner train-if-requested
       - name: Train daily or on request
-        if: ${{ github.event.schedule == '30 2 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'train') }}
+        if: ${{ github.event.schedule == '37 2 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'train') }}
         run: python -m src.cloud_runner train
       - name: Verify cloud registry metadata
-        if: ${{ github.event.schedule == '30 2 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'verify') }}
+        if: ${{ github.event.schedule == '37 2 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'verify') }}
         run: python -m src.cloud_status

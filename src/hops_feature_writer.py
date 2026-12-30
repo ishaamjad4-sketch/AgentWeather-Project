@@ -2,10 +2,41 @@
 
 import argparse
 import json
+import time
 from tempfile import TemporaryDirectory
 
 import hopsworks
 import pandas as pd
+
+
+def _is_transient(error: Exception) -> bool:
+    if isinstance(error, (OSError, ConnectionError, TimeoutError)):
+        return True
+    message = str(error).lower()
+    markers = (
+        "hdfs", "deltalake", "delta table", "result value -1", "timeout",
+        "timed out", "temporar", "connection reset", "http 429", "http 502",
+        "http 503", "status 429", "status 502", "status 503",
+    )
+    return any(marker in message for marker in markers)
+
+
+def _insert_with_retry(group, frame, max_attempts: int = 3, base_delay: float = 15.0):
+    """Retry transient Delta/HDFS upsert errors; fail fast on schema errors."""
+    last_error: Exception | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            group.insert(frame, operation="upsert", wait=True)
+            return
+        except Exception as error:
+            last_error = error
+            if not _is_transient(error):
+                raise
+        if attempt < max_attempts:
+            delay = base_delay * attempt
+            print(f"Transient feature insert failure ({last_error}); retrying in {delay:.0f}s.")
+            time.sleep(delay)
+    raise RuntimeError(f"Feature insert failed after {max_attempts} attempts: {last_error}") from last_error
 
 
 def main():
@@ -25,7 +56,7 @@ def main():
         event_time=spec["event_time"], description=spec["description"],
         statistics_config=False,
     )
-    group.insert(frame, operation="upsert", wait=True)
+    _insert_with_retry(group, frame)
 
 
 if __name__ == "__main__":

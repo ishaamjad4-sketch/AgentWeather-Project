@@ -108,8 +108,10 @@ def check_drift(run_id: str) -> dict:
     ledger_path = DATA_DIR / "forecast_ledger.csv"
     manifest_path = REGISTRY / "runs" / run_id / "manifest.json"
     reference = pd.read_csv(reference_path, parse_dates=["timestamp"]).tail(24 * 90) if reference_path.exists() else None
-    live = pd.read_csv(live_path, parse_dates=["timestamp"]).tail(72) if live_path.exists() else None
-    ledger = pd.read_csv(ledger_path, parse_dates=["issued_at", "valid_time"]) if ledger_path.exists() else None
+    live = pd.read_csv(live_path).tail(72) if live_path.exists() else None
+    # Parse timestamps via _utc_times so mixed legacy formats are not coerced
+    # prematurely by read_csv(parse_dates=...).
+    ledger = pd.read_csv(ledger_path) if ledger_path.exists() else None
     if live is not None:
         live["timestamp"] = _utc_times(live["timestamp"])
     if ledger is not None:

@@ -27,10 +27,10 @@ The smoke run uses historical inputs. It does not verify live API ingestion, clo
   in the final report.
 - [x] Collect dashboard screenshots and link validation tables and workflow logs
   in [submission evidence](submission_evidence/README.md).
-- [ ] Await verification of successful automatic daily training. The latest
-  observed scheduled run, [run 53](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52704935703),
-  failed in drift scoring before training. A numeric conversion fix has
-  regression coverage. Daily training is configured for 02:30 UTC.
+- [x] Verify automatic daily training: [scheduled run 55](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52723239627)
+  completed daily training, managed cloud writes, and registry verification.
+  GitHub started the 02:30 UTC cron event at 09:40 UTC due to scheduler load;
+  daily training now uses off-peak `37 2 * * *` and hourly forecasts `23 * * * *`.
 - [ ] Await verification of genuine drift-triggered cloud training. A stored
   pending request has four flagged events, but the historical completed
   record lacks trigger provenance. Run 49 reported no new drift request.
@@ -39,10 +39,10 @@ The smoke run uses historical inputs. It does not verify live API ingestion, clo
 
 ## Verification update — 29 December 2026
 
-- [x] Local regression suite passed, 24 tests.
+- [x] Local regression suite passed, 29 tests.
 - [x] Cloud training and managed writes succeeded in
   [manual run 44](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52486395506).
-- [x] Daily training schedule restored to 02:30 UTC.
+- [x] Daily training schedule restored and later moved off-peak to `37 2 * * *` (02:37 UTC).
 - [x] [Streamlit deployment](https://agentweather-gujranwala.streamlit.app/)
   displayed live forecast output, an air-quality alert and a briefing after
   waking from inactivity. The first displayed forecast hour was
