@@ -102,12 +102,16 @@ false positives, LLM latency and failures over a longer period.
 - A cloud record preview showed one pending request with four flagged events
   and one completed training record without trigger provenance. The records
   do not establish that drift caused the completed training.
+- [Scheduled run 53](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52704935703)
+  failed before training when drift scoring subtracted a numeric observation
+  from a string forecast. The scorer now converts forecasts to numeric values
+  and excludes invalid values before deduplication. All 24 local tests passed.
 
 ## Remaining operational work
 
 Automatic daily training and genuine drift-triggered training are awaiting
 verification. Daily training is configured for 02:30 UTC (07:30 PKT).
-The last observed scheduled run, run 42, failed before the fixes. Manual
+The latest observed scheduled run, run 53, failed before training. Manual
 cloud training and forecast runs have since succeeded. GitHub may delay
 scheduled events. Record the scheduled run result and, when drift occurs,
 the request and corresponding completed training with its trigger provenance.

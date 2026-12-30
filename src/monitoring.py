@@ -115,6 +115,12 @@ def check_drift(run_id: str) -> dict:
     if ledger is not None:
         for column in ("issued_at", "valid_time"):
             ledger[column] = _utc_times(ledger[column])
+        # Restored CSVs can contain numeric strings alongside legacy values.
+        # Exclude invalid forecasts before deduplication and drift scoring.
+        ledger["forecast"] = pd.to_numeric(ledger["forecast"], errors="coerce").replace(
+            [np.inf, -np.inf], np.nan
+        )
+        ledger = ledger.dropna(subset=["issued_at", "valid_time", "forecast"])
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {"metrics": {}}
     events = []
     for metric, source in METRICS.items():
@@ -136,7 +142,7 @@ def check_drift(run_id: str) -> dict:
             matched = forecasts.merge(actual, left_on="valid_time", right_on="timestamp").dropna(subset=["actual", "forecast"])
             sample_count = len(matched)
             if sample_count >= 24:
-                errors = matched["forecast"].to_numpy() - matched["actual"].to_numpy()
+                errors = matched["forecast"].to_numpy(dtype=float) - matched["actual"].to_numpy(dtype=float)
                 if metric == "wind_direction_deg":
                     errors = (errors + 180) % 360 - 180
                 score = float(np.mean(errors ** 2)) if metric == "rain_probability" else float(np.sqrt(np.mean(errors ** 2)))

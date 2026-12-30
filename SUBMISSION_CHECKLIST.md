@@ -27,9 +27,10 @@ The smoke run uses historical inputs. It does not verify live API ingestion, clo
   in the final report.
 - [x] Collect dashboard screenshots and link validation tables and workflow logs
   in [submission evidence](submission_evidence/README.md).
-- [ ] Await verification of successful automatic daily training. The last
-  observed scheduled run, [run 42](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52431282499),
-  failed before the fixes. Daily training is configured for 02:30 UTC.
+- [ ] Await verification of successful automatic daily training. The latest
+  observed scheduled run, [run 53](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52704935703),
+  failed in drift scoring before training. A numeric conversion fix has
+  regression coverage. Daily training is configured for 02:30 UTC.
 - [ ] Await verification of genuine drift-triggered cloud training. A stored
   pending request has four flagged events, but the historical completed
   record lacks trigger provenance. Run 49 reported no new drift request.
