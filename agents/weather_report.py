@@ -1,4 +1,4 @@
-"""Write a daily weather report with an optional Groq call and a local fallback."""
+"""Write a daily weather report with OpenAI or a local fallback."""
 
 import json
 import os
@@ -40,8 +40,9 @@ def _fallback(summary: dict) -> str:
 def write_report(forecast: pd.DataFrame, alerts: list[dict], *, use_llm: bool = True) -> str:
     summary = _summary(forecast, alerts)
     fallback = _fallback(summary)
-    key, model = os.getenv("GROQ_API_KEY"), os.getenv("GROQ_MODEL")
-    if not use_llm or not key or not model:
+    key = os.getenv("OPENAI_API_KEY")
+    model = os.getenv("OPENAI_MODEL") or "gpt-5-mini"
+    if not use_llm or not key:
         return fallback
 
     prompt = ("Write a short factual news-style weather report using only the supplied forecast summary. "
@@ -51,19 +52,23 @@ def write_report(forecast: pd.DataFrame, alerts: list[dict], *, use_llm: bool = 
     record = {"time": datetime.now(timezone.utc).isoformat(), "agent": "weather_report", "model": model,
               "prompt": prompt, "response": None, "status": "failed"}
     try:
-        response = requests.post("https://api.groq.com/openai/v1/chat/completions",
+        response = requests.post("https://api.openai.com/v1/responses",
                                  headers={"Authorization": f"Bearer {key}"},
-                                 json={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.2},
+                                 json={"model": model, "input": prompt, "store": False},
                                  timeout=30)
         response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"].strip()
+        content = "\n".join(
+            part["text"]
+            for item in response.json()["output"] if item.get("type") == "message"
+            for part in item.get("content", []) if part.get("type") == "output_text"
+        ).strip()
         if not content:
             raise ValueError("Empty report response")
         record.update({"response": content, "status": "success"})
         return content
-    except (requests.RequestException, KeyError, ValueError, TypeError) as error:
-        record["error"] = str(error)
-        append_log("failure_log.jsonl", {"time": record["time"], "agent": "weather_report", "error": str(error)})
+    except (requests.RequestException, KeyError, ValueError, TypeError, AttributeError) as error:
+        record["error"] = type(error).__name__
+        append_log("failure_log.jsonl", {"time": record["time"], "agent": "weather_report", "error": type(error).__name__})
         return fallback
     finally:
         record["latency_ms"] = round((time.perf_counter() - started) * 1000, 1)

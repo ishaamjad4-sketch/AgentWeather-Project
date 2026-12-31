@@ -88,10 +88,9 @@ The smoke run uses historical inputs. It does not verify live API ingestion, clo
   cooldown after run 55's training. If it persists after 31 December
   09:44 UTC, the next hourly run will create and consume a drift request
   with trigger provenance — check the drift log and retraining record then.
-- [ ] Add the `GROQ_API_KEY` repository secret to enable LLM reports in CI.
-  Run 56 used the deterministic fallback because the secret is unset.
-  `GROQ_MODEL` now defaults to `llama-3.3-70b-versatile` in the workflow;
-  confirm that model id is still served in the Groq console.
+- [ ] Enable OpenAI reporting with the `OPENAI_API_KEY` repository secret.
+  Earlier runs used the deterministic fallback. `OPENAI_MODEL` defaults to
+  `gpt-5-mini`. Verify a successful weather report call in the next run.
 - [ ] Observe a scheduled hourly forecast run on the fixed HEAD (runs 56
   and 58 verified the same code path but were manually started).
 
@@ -112,5 +111,5 @@ Evaluation tables and limitations are documented in
   The offline suite passes 31 tests, including circular rotation and pending
   request regression tests. A push-triggered test workflow is included.
 - A genuine drift-triggered cloud training run and independently labelled
-  alert outcomes remain unverified. Groq reporting requires the repository
+  alert outcomes remain unverified. OpenAI reporting requires the repository
   secret described above.

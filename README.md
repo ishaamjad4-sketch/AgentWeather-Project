@@ -72,9 +72,9 @@ create a Hopsworks feature store or model registry.
 
 Install the optional dependencies with `python -m pip install -r requirements-cloud.txt`. The cloud runner supports bootstrap, restore, sync, train and train-if-requested actions. Bootstrap creates feature data and publishes model artifacts to the configured Hopsworks project. Configure HOPSWORKS_API_KEY and HOPSWORKS_PROJECT in your environment before running it.
 
-For GitHub Actions, configure the HOPSWORKS_API_KEY secret and HOPSWORKS_PROJECT and AGENTWEATHER_CLOUD_ENABLED=true repository variables. Run the AgentWeather pipeline manually in bootstrap mode first. Hourly forecasts and daily training are scheduled afterward. Optional Groq reporting uses the GROQ_API_KEY secret; GROQ_MODEL defaults to llama-3.3-70b-versatile and can be overridden with a repository variable. Keep credentials out of tracked files.
+For GitHub Actions, configure the HOPSWORKS_API_KEY secret and HOPSWORKS_PROJECT and AGENTWEATHER_CLOUD_ENABLED=true repository variables. Run the AgentWeather pipeline manually in bootstrap mode first. Hourly forecasts and daily training are scheduled afterward. Optional OpenAI reporting uses the OPENAI_API_KEY secret. OPENAI_MODEL defaults to gpt-5-mini and can be overridden with a repository variable. Keep credentials out of tracked files.
 
-For Streamlit deployment, use dashboard/app.py as the entry point and configure the Hopsworks environment values in the hosting service. Cloud integration, scheduled daily training and the hosted dashboard are verified; see [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) for the evidence links and the remaining items (a scheduled hourly run on the fixed HEAD, a genuine drift-triggered training run, and the optional Groq secret).
+For Streamlit deployment, use dashboard/app.py as the entry point and configure the Hopsworks environment values in the hosting service. See [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) for evidence and remaining items.
 
 ## Data and limitations
 

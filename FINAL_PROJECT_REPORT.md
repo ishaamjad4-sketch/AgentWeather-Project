@@ -125,10 +125,8 @@ false positives, LLM latency and failures over a longer period.
   report, drift scoring that ignored 192 legacy invalid timestamps, managed
   cloud writes and synchronization. It found no pending retraining request;
   runs 49 and 54 also found none, so the earlier pending request was consumed
-  before trigger provenance was recorded. The Groq secret is unset in CI, so
-  the report used the deterministic fallback; the workflow now defaults
-  `GROQ_MODEL` to `llama-3.3-70b-versatile` so adding the `GROQ_API_KEY`
-  secret alone enables LLM reporting. Cloud runs now upload agent state,
+  before trigger provenance was recorded. The report used the deterministic
+  fallback because the optional LLM key was unset. Cloud runs now upload agent state,
   drift, call and failure logs as workflow artifacts for submission evidence.
 - [Run 58](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52784760726)
   verified the updated workflow, including the agent-log artifact upload.
@@ -142,17 +140,16 @@ false positives, LLM latency and failures over a longer period.
 
 ## Remaining operational work
 
-Automatic daily training is verified by scheduled run 55, and the hardened
-hourly code path is verified by manual run 56. A scheduled hourly forecast
-run on the fixed HEAD and a genuine drift-triggered training run remain to
-be observed. GitHub `schedule` events are best-effort and can be delayed or
+Automatic daily training is verified by scheduled run 55 and the hourly
+forecast by scheduled run 60. A genuine drift-triggered training run remains
+to be observed. GitHub `schedule` events are best-effort and can be delayed or
 dropped under platform load regardless of runner health; only three schedule
 events fired on 30 December. Dropped hourly events do not create data gaps
 because each run re-fetches the past 72 hours and deduplicates observations.
 When genuine drift occurs, record the pending request and corresponding
-completed training with its trigger provenance. Add the `GROQ_API_KEY`
-repository secret to enable LLM reporting in CI and confirm the default
-`GROQ_MODEL` id is still served by Groq.
+completed training with its trigger provenance. OpenAI reporting uses
+`OPENAI_API_KEY` and defaults to `gpt-5-mini` through `OPENAI_MODEL`.
+Verify a successful report call after configuring the API key.
 Verify model download and sample feature rows from the cloud environment.
 Dashboard screenshots and workflow links are collected in
 [submission evidence](submission_evidence/README.md). Keep credentials and
