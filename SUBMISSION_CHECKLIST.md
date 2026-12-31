@@ -133,6 +133,6 @@ Evaluation tables and limitations are documented in
 - [x] Add seasonal SARIMAX to daily candidate selection and SHAP exports for selected linear and forest models.
 - [x] Add causal rate features, optional NASA POWER inputs and a standalone humidity rule.
 - [x] Add matched provider-based alert quality assessment to workflow state and dashboard.
-- [ ] Verify a live language-generation run with a configured provider key.
-- [ ] Verify the updated daily training and dashboard in the deployed cloud environment.
+- [x] [Live LLM verification](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52975732247) succeeded on commit dfcf052. The strict check requires generated text and accepts local Qwen inference or a configured API provider.
+- [ ] Verify updated daily training and the deployed dashboard in the cloud environment.
 - [ ] Review independent hazard outcomes when labels become available.

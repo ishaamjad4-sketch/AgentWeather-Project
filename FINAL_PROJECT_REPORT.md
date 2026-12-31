@@ -168,3 +168,7 @@ Managed bootstrap scripts are in `src/hops_history_job.py` and
 ## Evaluation update
 
 The current code adds daily SARIMAX comparison, causal rate features, a standalone humidity alert, optional NASA POWER inputs and SHAP exports. Agent activity includes matched hourly alert quality when observations exist. Existing score tables and screenshots describe earlier runs. A fresh cloud training and LLM-enabled run are needed to verify these additions in deployment.
+
+## Live language verification
+
+[GitHub Actions verification](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52975732247) succeeded on commit dfcf052. The strict check requires generated text from a configured provider or local Qwen inference. The public run status does not identify which provider responded. A full forecast-and-agent cloud run on this commit remains to be verified.

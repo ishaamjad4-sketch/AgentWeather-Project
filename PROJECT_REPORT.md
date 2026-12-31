@@ -57,3 +57,7 @@ The local source changes were syntax-checked. Live API execution, Hopsworks, sch
 ## Verification scope
 
 New functionality is covered by offline tests. Live OpenAI calls require a configured key. Alert quality is scored against matched provider values, which cannot establish independent hazard accuracy. Existing saved evaluation tables describe earlier model runs.
+
+## Live language verification
+
+[GitHub Actions verification](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52975732247) succeeded on commit dfcf052. The strict check requires generated text from a configured provider or local Qwen inference. The public run status does not identify which provider responded. A full forecast-and-agent cloud run on this commit remains to be verified.
