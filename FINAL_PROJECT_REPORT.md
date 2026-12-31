@@ -149,7 +149,7 @@ because each run re-fetches the past 72 hours and deduplicates observations.
 When genuine drift occurs, record the pending request and corresponding
 completed training with its trigger provenance. The default report uses a
 local template covering temperature, humidity, precipitation, rain probability,
-AQI, UV and wind. The template runs locally without external API credentials. Optional Groq generation is available for alert commentary and reports. Live generation requires a configured key.
+AQI, UV and wind. The template runs locally without external API credentials. Optional OpenAI generation is available for alert commentary and reports. Live generation requires a configured key.
 Verify model download and sample feature rows from the cloud environment.
 Dashboard screenshots and workflow links are collected in
 [submission evidence](submission_evidence/README.md). Keep credentials and

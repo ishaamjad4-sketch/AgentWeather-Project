@@ -32,11 +32,11 @@ class ReviewFeatureTests(unittest.TestCase):
         frame = pd.DataFrame([{"valid_time": "2026-01-01", "temperature_c": 18,
              "humidity_pct": 95, "aqi": 20, "uv_index": 0, "precipitation_mm": 0,
              "rain_probability": 0, "wind_speed_ms": 1, "wind_direction_deg": 0}])
-        with patch.dict(os.environ, {"AGENTWEATHER_GROQ_ENABLED": "0"}):
+        with patch.dict(os.environ, {"AGENTWEATHER_OPENAI_ENABLED": "0"}):
             alerts = build_alerts(frame)
         self.assertEqual([a["code"] for a in alerts], ["humidity"])
 
-    @patch.dict(os.environ, {"AGENTWEATHER_GROQ_ENABLED": "1", "GROQ_API_KEY": "test"})
+    @patch.dict(os.environ, {"AGENTWEATHER_OPENAI_ENABLED": "1", "OPENAI_API_KEY": "test"})
     @patch("src.report_language.append_log")
     @patch("src.report_language.requests.post")
     def test_language_success_and_failure_logged(self, post, log):

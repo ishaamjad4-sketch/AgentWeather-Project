@@ -48,15 +48,15 @@ The fixed-horizon comparison is available through `python -m src.train_models`. 
 ## Reporting, explanations and secondary data
 
 The four LangGraph nodes run forecast, alert, report and drift processing.
-Alert thresholds remain deterministic. Optional Groq generation supplies
+Alert thresholds remain deterministic. Optional OpenAI generation supplies
 commentary for triggered alerts and a daily weather briefing. The local
 template is used when generation is disabled or fails.
 
-To enable generation locally, set `AGENTWEATHER_GROQ_ENABLED=1` and
-`GROQ_API_KEY` in your untracked environment. Optionally set `GROQ_MODEL`.
+To enable generation locally, set `AGENTWEATHER_OPENAI_ENABLED=1` and
+`OPENAI_API_KEY` in your untracked environment. Optionally set `OPENAI_MODEL`.
 For GitHub Actions, set the same enable flag and model as repository variables
-and `GROQ_API_KEY` as a repository secret. Calls send forecast summaries to
-Groq. Prompts, responses, latency and status are recorded in the agent log.
+and `OPENAI_API_KEY` as a repository secret. Calls send forecast summaries to
+OpenAI. Prompts, responses, latency and status are recorded in the agent log.
 Check the log after a run to confirm successful calls.
 
 The daily trainer evaluates seasonal SARIMAX on the same held-out rows as

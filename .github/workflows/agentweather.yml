@@ -36,9 +36,9 @@ jobs:
       LONGITUDE: '74.1945'
       TIMEZONE: Asia/Karachi
       AGENTWEATHER_POWER_ENABLED: ${{ vars.AGENTWEATHER_POWER_ENABLED || '0' }}
-      AGENTWEATHER_GROQ_ENABLED: ${{ vars.AGENTWEATHER_GROQ_ENABLED || '0' }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-      GROQ_MODEL: ${{ vars.GROQ_MODEL || 'llama-3.3-70b-versatile' }}
+      AGENTWEATHER_OPENAI_ENABLED: ${{ vars.AGENTWEATHER_OPENAI_ENABLED || '1' }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4o-mini' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -118,9 +118,9 @@ jobs:
       LONGITUDE: ${{ vars.LONGITUDE || '74.1945' }}
       TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Karachi' }}
       AGENTWEATHER_POWER_ENABLED: ${{ vars.AGENTWEATHER_POWER_ENABLED || '0' }}
-      AGENTWEATHER_GROQ_ENABLED: ${{ vars.AGENTWEATHER_GROQ_ENABLED || '0' }}
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-      GROQ_MODEL: ${{ vars.GROQ_MODEL || 'llama-3.3-70b-versatile' }}
+      AGENTWEATHER_OPENAI_ENABLED: ${{ vars.AGENTWEATHER_OPENAI_ENABLED || '1' }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4o-mini' }}
       AGENTWEATHER_AUTO_RETRAIN: '0'
       AGENTWEATHER_MANAGED_WRITES: '1'
     steps:

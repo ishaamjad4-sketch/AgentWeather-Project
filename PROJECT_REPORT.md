@@ -37,7 +37,7 @@ New training runs export SHAP contributions for selected linear and forest model
 
 ## Agents and monitoring
 
-The forecast agent generates the hourly outlook. Fixed alert rules cover heat, cold, humidity, rain, wind, AQI and UV and provide guidance for the public, sensitive groups and outdoor workers. The report agent produces a daily summary and refreshes it after a new alert. The default report uses a deterministic local template. Optional Groq generation supplies alert commentary and report text when enabled. Calls record prompt, response, latency and status. Call logs record status and latency. Drift monitoring compares feature distributions and matured forecast errors against validation scores. Insufficient data produces an unscored check. Retraining requests are processed by the cloud pipeline when enabled.
+The forecast agent generates the hourly outlook. Fixed alert rules cover heat, cold, humidity, rain, wind, AQI and UV and provide guidance for the public, sensitive groups and outdoor workers. The report agent produces a daily summary and refreshes it after a new alert. The default report uses a deterministic local template. Optional OpenAI generation supplies alert commentary and report text when enabled. Calls record prompt, response, latency and status. Call logs record status and latency. Drift monitoring compares feature distributions and matured forecast errors against validation scores. Insufficient data produces an unscored check. Retraining requests are processed by the cloud pipeline when enabled.
 
 The archived 21 December workflow generated an AQI alert with guidance for all three audiences. This demonstrates rule execution on a saved forecast. Real-world alert precision and recall require independently verified hazard outcomes. No such outcome labels were available in the archived snapshot. Model drift checks with zero matched observations cannot establish model stability. The published prospective AQI summary dated 27 December recorded 48 forecast rows and zero matched rows, so it cannot yet establish prospective accuracy.
 
@@ -56,4 +56,4 @@ The local source changes were syntax-checked. Live API execution, Hopsworks, sch
 
 ## Verification scope
 
-New functionality is covered by offline tests. Live Groq calls require a configured key. Alert quality is scored against matched provider values, which cannot establish independent hazard accuracy. Existing saved evaluation tables describe earlier model runs.
+New functionality is covered by offline tests. Live OpenAI calls require a configured key. Alert quality is scored against matched provider values, which cannot establish independent hazard accuracy. Existing saved evaluation tables describe earlier model runs.
