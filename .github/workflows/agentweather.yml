@@ -124,7 +124,7 @@ jobs:
   pipeline:
     if: ${{ vars.AGENTWEATHER_CLOUD_ENABLED == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 180
     env:
       HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
       HOPSWORKS_PROJECT: ${{ vars.HOPSWORKS_PROJECT || 'AgentWeatherGujranwala' }}

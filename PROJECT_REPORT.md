@@ -65,3 +65,27 @@ New functionality is covered by offline tests. Hosted provider calls require con
 ## Evaluation protocol
 
 New training reserves the final 20% of available origins for testing after selecting candidates on the middle 15%. A 24-hour purge separates fitting, selection and test periods. Saved historical results predate this protocol. Data-distribution shifts are informational. Retraining requires at least 168 matched forecast hours with error over 1.5 times the reference score.
+
+
+## Protocol v2 and source comparison
+
+The hourly trainer selects on the middle chronological block, scores the
+untouched final block, and then refits the selected model on all eligible
+history. The seasonal conditional-mean model uses all observed 24-hour lag
+pairs for its final least-squares fit. The stored test scores are from the
+pre-refit model and remain the monitoring reference.
+
+Monitoring matches each forecast to its own lead-hour reference. It retains
+all issued leads and requires 168 distinct observed hours. Legacy models
+without lead-specific references do not trigger retraining. The first
+protocol-v2 run establishes a new baseline in a separate Hopsworks registry.
+Later promotions require at least 168 fresh origins beyond the incumbent's
+training cutoff and compare both models on the same observations. Until
+then, the incumbent stays active.
+
+The [recent source comparison](submission_evidence/source-comparison-recent.json)
+matched 240 hours for temperature, humidity, precipitation, wind speed and
+wind direction. The reported differences were zero. These Open-Meteo products
+may share model inputs, so the result establishes consistency only. AQI and
+UV were not included in this weather-endpoint comparison. The prospective
+Open-Meteo forecast benchmark still needs matched matured forecasts.

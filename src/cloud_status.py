@@ -24,10 +24,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args()
     try:
-        from src.cloud_runner import HISTORY, LIVE, RECORDS, MODEL_NAME, connect
+        from src.cloud_runner import HISTORY, LIVE, RECORDS, PROTOCOL_MODEL_NAME, connect
 
         project = connect()
-        result = summarize(project, [(HISTORY, 1), (LIVE, 1), (RECORDS, 1)], MODEL_NAME)
+        result = summarize(project, [(HISTORY, 1), (LIVE, 1), (RECORDS, 1)], PROTOCOL_MODEL_NAME)
     except Exception as error:
         # Service errors can include request details. Keep them out of logs.
         print(json.dumps({"status": "unavailable", "error_type": type(error).__name__}))

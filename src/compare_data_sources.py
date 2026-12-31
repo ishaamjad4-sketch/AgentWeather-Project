@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.config import DATA_DIR
+from src.config import DATA_DIR, LATITUDE, LONGITUDE, TIMEZONE
 from src.hourly_models import METRICS
 from src.monitoring import _observed, _utc_times
 
@@ -31,12 +31,29 @@ def compare(history, live):
     return rows
 
 
+def recent_weather(days=14):
+    """Fetch past hours from the same forecast endpoint used by live inference."""
+    from src.historical_backfill import WEATHER_VARIABLES, _hourly_frame, _request_json
+    from src.hourly_models import FORECAST_URL
+
+    if not 1 <= days <= 92:
+        raise ValueError("days must be between 1 and 92")
+    payload = _request_json(FORECAST_URL, {
+        "latitude": LATITUDE, "longitude": LONGITUDE, "timezone": TIMEZONE,
+        "past_days": days, "forecast_days": 1, "hourly": ",".join(WEATHER_VARIABLES),
+        "wind_speed_unit": "ms", "precipitation_unit": "mm",
+    })
+    return _hourly_frame(payload, WEATHER_VARIABLES)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--history", type=Path, default=DATA_DIR / "training_features.csv")
     parser.add_argument("--live", type=Path, default=DATA_DIR / "live_features.csv")
+    parser.add_argument("--recent-weather-days", type=int, help="Fetch past hours from the live forecast endpoint")
     args = parser.parse_args()
-    print(json.dumps(compare(pd.read_csv(args.history), pd.read_csv(args.live)), indent=2))
+    live = recent_weather(args.recent_weather_days) if args.recent_weather_days else pd.read_csv(args.live)
+    print(json.dumps(compare(pd.read_csv(args.history), live), indent=2))
 
 
 if __name__ == "__main__":

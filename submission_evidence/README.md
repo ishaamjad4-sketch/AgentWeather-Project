@@ -110,3 +110,12 @@ The workflow now records Open-Meteo forecasts alongside project forecasts.
 Use `python -m src.provider_benchmark` after observations mature. Comparisons
 require the same issuance, valid hour, metric and model run. Provider
 observations remain modelled estimates.
+
+
+### Recent input consistency
+
+The [recent comparison](source-comparison-recent.json) uses past hours from
+the live weather forecast endpoint and the saved archive. It matched 240
+hours for five weather fields with zero reported difference. This does not
+validate accuracy against independent observations. AQI and UV were not
+included in this weather-only check.

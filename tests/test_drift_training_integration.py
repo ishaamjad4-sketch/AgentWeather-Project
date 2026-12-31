@@ -32,7 +32,8 @@ class DriftTrainingIntegrationTests(unittest.TestCase):
             registry = root / "registry" / "runs" / "previous"
             registry.mkdir(parents=True)
             (registry / "manifest.json").write_text(json.dumps({
-                "metrics": {"temperature_c": {"scores": {"rmse": 2.0}}}
+                "metrics": {"temperature_c": {"scores": {"rmse": 2.0},
+                    "test_scores_by_lead": {str(h): {"rmse": 2.0} for h in range(1, 25)}}}
             }), encoding="utf-8")
             with (
                 patch.object(monitoring, "DATA_DIR", root),

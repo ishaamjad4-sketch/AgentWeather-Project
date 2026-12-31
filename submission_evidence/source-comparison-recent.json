@@ -1,0 +1,37 @@
+{
+  "checked_on": "2026-12-31",
+  "method": "Open-Meteo forecast endpoint with past_days=14 compared with saved historical archive at matched timestamps. These products may share model inputs; this is not independent station validation.",
+  "command": "python -m src.compare_data_sources --recent-weather-days 14",
+  "results": [
+    {
+      "metric": "temperature_c",
+      "matched_hours": 240,
+      "mean_absolute_difference": 0.0,
+      "mean_difference": 0.0
+    },
+    {
+      "metric": "humidity_pct",
+      "matched_hours": 240,
+      "mean_absolute_difference": 0.0,
+      "mean_difference": 0.0
+    },
+    {
+      "metric": "precipitation_mm",
+      "matched_hours": 240,
+      "mean_absolute_difference": 0.0,
+      "mean_difference": 0.0
+    },
+    {
+      "metric": "wind_speed_ms",
+      "matched_hours": 240,
+      "mean_absolute_difference": 0.0,
+      "mean_difference": 0.0
+    },
+    {
+      "metric": "wind_direction_deg",
+      "matched_hours": 240,
+      "mean_absolute_difference": 0.0,
+      "mean_difference": 0.0
+    }
+  ]
+}

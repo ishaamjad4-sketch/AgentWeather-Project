@@ -12,6 +12,7 @@ import joblib
 import numpy as np
 import pandas as pd
 import requests
+from sklearn.base import clone
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression, Ridge
@@ -156,6 +157,40 @@ def _predict(model, metric: str, features: pd.DataFrame) -> np.ndarray:
     return _bound(metric, np.asarray(prediction))
 
 
+def _fresh_comparison(metric, selected, previous_metrics, previous_manifest, previous_dir, run_dir,
+                      frame, observed, available, features, columns, score_key, test_start):
+    if previous_manifest.get("protocol_version") == 2 and metric in previous_metrics:
+        # The incumbent was refitted on all history through its cutoff.
+        # Compare only on newly arrived observations beyond that cutoff.
+        previous_end = pd.Timestamp(previous_manifest["training_data_end"])
+        fresh_start = max(previous_end, pd.Timestamp(test_start) + pd.Timedelta(hours=24))
+        fresh = available[(frame.iloc[available]["timestamp"] > fresh_start).to_numpy()]
+        if len(fresh) < 168:
+            return None
+        x_fresh, y_fresh, fresh_baseline, _ = _examples(frame, observed, fresh, features)
+        fresh_base_score = _scores(metric, y_fresh, fresh_baseline)[score_key]
+        if fresh_base_score <= 0:
+            return None
+        if selected["model"] == "naive_24h":
+            candidate_prediction = fresh_baseline
+        elif selected["model"] == "sarimax":
+            candidate_prediction = _bound(metric, joblib.load(run_dir / f"{metric}.joblib").predict(fresh_baseline))
+        else:
+            candidate_prediction = _predict(joblib.load(run_dir / f"{metric}.joblib"), metric, x_fresh[columns])
+        previous = previous_metrics[metric]
+        if previous["model"] == "naive_24h":
+            prior_prediction = fresh_baseline
+        elif previous["model"] == "sarimax":
+            prior_prediction = _bound(metric, joblib.load(previous_dir / f"{metric}.joblib").predict(fresh_baseline))
+        else:
+            prior_prediction = _predict(joblib.load(previous_dir / f"{metric}.joblib"), metric,
+                                        x_fresh.reindex(columns=previous["features"]))
+        candidate_score = _scores(metric, y_fresh, candidate_prediction)[score_key]
+        prior_score = _scores(metric, y_fresh, prior_prediction)[score_key]
+        return (metric, candidate_score / fresh_base_score, prior_score / fresh_base_score)
+
+    return None
+
 def train_hourly(data_path: Path, registry: Path) -> Path:
     frame = pd.read_csv(data_path, parse_dates=["timestamp"]).sort_values("timestamp").reset_index(drop=True)
     frame = add_rate_features(frame)
@@ -163,16 +198,18 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
     if not enabled():
         frame = frame.drop(columns=COLUMNS, errors="ignore")
     features = _base_features(frame)
-    previous_dir, previous_metrics = None, {}
+    previous_dir, previous_metrics, previous_manifest = None, {}, {}
     pointer_path = registry / "current.json"
     if pointer_path.exists():
         previous_id = json.loads(pointer_path.read_text(encoding="utf-8"))["run_id"]
         previous_dir = registry / "runs" / previous_id
-        previous_metrics = json.loads((previous_dir / "manifest.json").read_text(encoding="utf-8"))["metrics"]
+        previous_manifest = json.loads((previous_dir / "manifest.json").read_text(encoding="utf-8"))
+        previous_metrics = previous_manifest["metrics"]
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     run_dir = registry / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=False)
-    manifest = {"run_id": run_id, "timezone": TIMEZONE, "metrics": {}}
+    manifest = {"run_id": run_id, "timezone": TIMEZONE, "protocol_version": 2,
+                "training_data_end": str(frame["timestamp"].max()), "metrics": {}}
     score_rows = []
     comparisons = []
 
@@ -210,6 +247,11 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
                 selected["test_scores"] = _scores(metric, y_test, test_baseline)
                 selected["test_baseline_scores"] = selected["test_scores"]
                 selected["test_start"] = str(test_start)
+                _, y_test, test_baseline, test_leads = _examples(frame, observed, test_indices, features)
+                selected["test_scores_by_lead"] = {
+                    str(lead): _scores(metric, y_test[test_leads == lead], test_baseline[test_leads == lead])
+                    for lead in range(1, 25) if np.sum(test_leads == lead) >= 2
+                }
                 manifest["metrics"][metric] = selected
                 continue
             candidates = [
@@ -263,7 +305,7 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
                 artifact.unlink()
         # The final block is scored only after model selection. It never
         # participates in fitting, feature selection or candidate selection.
-        x_test_all, y_test, test_baseline, _ = _examples(frame, observed, test_indices, features)
+        x_test_all, y_test, test_baseline, test_leads = _examples(frame, observed, test_indices, features)
         if selected["model"] == "naive_24h":
             test_prediction = test_baseline
         elif selected["model"] == "sarimax":
@@ -274,19 +316,29 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
         selected["test_scores"] = _scores(metric, y_test, test_prediction)
         selected["test_baseline_scores"] = _scores(metric, y_test, test_baseline)
         selected["test_start"] = str(test_start)
+        selected["test_scores_by_lead"] = {
+            str(lead): _scores(metric, y_test[test_leads == lead], test_prediction[test_leads == lead])
+            for lead in range(1, 25) if np.sum(test_leads == lead) >= 2
+        }
         manifest["metrics"][metric] = selected
-        if metric in previous_metrics and baseline_scores[score_key] > 0:
-            previous = previous_metrics[metric]
-            if previous["model"] == "naive_24h":
-                prior_prediction = baseline
-            elif previous["model"] == "sarimax":
-                prior_model = joblib.load(previous_dir / f"{metric}.joblib")
-                prior_prediction = _bound(metric, prior_model.predict(baseline))
-            else:
-                prior_model = joblib.load(previous_dir / f"{metric}.joblib")
-                prior_prediction = _predict(prior_model, metric, x_val_all.reindex(columns=previous["features"]))
-            prior_score = _scores(metric, y_val, prior_prediction)[score_key]
-            comparisons.append((metric, best_score / baseline_scores[score_key], prior_score / baseline_scores[score_key]))
+        comparison = _fresh_comparison(metric, selected, previous_metrics, previous_manifest, previous_dir,
+                                       run_dir, frame, observed, available, features, columns, score_key, test_start)
+        if comparison is not None:
+            comparisons.append(comparison)
+        # Refit the selected family after recording the untouched test scores.
+        # The deployed artifact uses all eligible labels, including recent data.
+        if selected["model"] == "sarimax":
+            from src.sarimax_candidate import refit_seasonal
+            joblib.dump(refit_seasonal(observed), run_dir / f"{metric}.joblib")
+        elif selected["model"] != "naive_24h":
+            all_indices = np.arange(len(frame) - 1)
+            x_all, y_all, _, _ = _examples(frame, observed, all_indices, features)
+            final_model = clone(joblib.load(run_dir / f"{metric}.joblib"))
+            target = (y_all.astype(int) if metric == "rain_probability" else
+                      _encode_direction(y_all) if metric == "wind_direction_deg" else y_all)
+            final_model.fit(x_all[columns], target)
+            joblib.dump(final_model, run_dir / f"{metric}.joblib")
+            del x_all, y_all, final_model, target
 
     if not manifest["metrics"]:
         raise ValueError("No metrics had enough history to train.")
@@ -301,15 +353,17 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
     except (ImportError, ValueError, RuntimeError, TypeError, AttributeError) as error:
         print(f"SHAP export unavailable: {type(error).__name__}", flush=True)
     registry.mkdir(parents=True, exist_ok=True)
-    promote = not previous_metrics
-    if previous_metrics and len(comparisons) == len(previous_metrics) == len(manifest["metrics"]):
+    # The old protocol's models have seen the new validation period.
+    # Establish one new baseline without comparing against those scores.
+    promote = not previous_metrics or previous_manifest.get("protocol_version") != 2
+    if not promote and len(comparisons) == len(previous_metrics) == len(manifest["metrics"]):
         promote = np.mean([item[1] for item in comparisons]) < np.mean([item[2] for item in comparisons])
     if promote:
         pointer = registry / "current.tmp"
         pointer.write_text(json.dumps({"run_id": run_id}), encoding="utf-8")
         pointer.replace(pointer_path)
     else:
-        print("Candidate retained for review. The active run was kept because the candidate did not improve on the same validation rows.")
+        print("Candidate retained for review. The active run was kept because fresh comparable evidence was insufficient or did not improve.")
     print(f"Saved hourly model run to {run_dir}", flush=True)
     return run_dir
 

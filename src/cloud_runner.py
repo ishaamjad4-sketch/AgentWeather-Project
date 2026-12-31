@@ -20,7 +20,8 @@ from src.hourly_models import METRICS, REGISTRY, train_hourly
 
 
 LOCATION = f"{CITY}:{LATITUDE:.4f}:{LONGITUDE:.4f}"
-MODEL_NAME = "agentweather_hourly"
+MODEL_NAME = "agentweather_hourly"  # Legacy registry, retained for recovery.
+PROTOCOL_MODEL_NAME = "agentweather_hourly_v2"
 HISTORY = "agentweather_history"
 LIVE = "agentweather_live_features"
 RECORDS = "agentweather_records"
@@ -199,16 +200,24 @@ def _relative_score(run_dir: Path) -> float:
 def publish_run(project) -> bool:
     pointer = json.loads((REGISTRY / "current.json").read_text(encoding="utf-8"))
     run_dir = REGISTRY / "runs" / pointer["run_id"]
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("protocol_version") != 2:
+        print("Legacy model not published to the new protocol registry.")
+        return False
     score = _relative_score(run_dir)
+    order = datetime.strptime(pointer["run_id"], "%Y%m%dT%H%M%S%fZ").replace(tzinfo=timezone.utc).timestamp()
     registry = project.get_model_registry()
-    first = registry.get_model(MODEL_NAME, version=1)
+    first = registry.get_model(PROTOCOL_MODEL_NAME, version=1)
     if first is not None:
-        best = registry.get_best_model(MODEL_NAME, metric="relative_validation_error", direction="min")
-        if best is not None and float(best.training_metrics["relative_validation_error"]) <= score:
-            print("Existing cloud model has an equal or better relative validation score.")
+        best = registry.get_best_model(PROTOCOL_MODEL_NAME, metric="publication_order", direction="max")
+        if best is not None and float(best.training_metrics["publication_order"]) >= order:
+            print("This run or a newer promoted run is already registered.")
             return False
-    model = registry.python.create_model(MODEL_NAME, metrics={"relative_validation_error": score},
-                                         description=f"AgentWeather hourly run {pointer['run_id']}")
+    # Local promotion compares only fresh observations against the incumbent.
+    # Never compare validation scores from incompatible training protocols.
+    model = registry.python.create_model(PROTOCOL_MODEL_NAME,
+        metrics={"relative_validation_error": score, "publication_order": order},
+        description=f"AgentWeather protocol v2 run {pointer['run_id']}")
     model.save(str(run_dir))
     print(f"Published model run {pointer['run_id']} with relative validation error {score:.4f}.")
     return True
@@ -216,7 +225,10 @@ def publish_run(project) -> bool:
 
 def pull_best_run(project) -> None:
     registry = project.get_model_registry()
-    best = registry.get_best_model(MODEL_NAME, metric="relative_validation_error", direction="min")
+    if registry.get_model(PROTOCOL_MODEL_NAME, version=1) is not None:
+        best = registry.get_best_model(PROTOCOL_MODEL_NAME, metric="publication_order", direction="max")
+    else:
+        best = registry.get_best_model(MODEL_NAME, metric="relative_validation_error", direction="min")
     if best is None:
         raise RuntimeError("No model is registered. Bootstrap the cloud project first.")
     downloaded = Path(best.download())

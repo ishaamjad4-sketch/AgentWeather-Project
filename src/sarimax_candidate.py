@@ -33,3 +33,16 @@ def fit_seasonal(series):
     if not np.isfinite([intercept, seasonal_ar]).all():
         raise ValueError("Invalid seasonal fit")
     return SeasonalCandidate(intercept, seasonal_ar)
+
+
+def refit_seasonal(series):
+    """Fit the same seasonal conditional mean on all observed lag pairs."""
+    values = pd.to_numeric(series, errors="coerce")
+    pairs = pd.DataFrame({"current": values, "lag": values.shift(24)}).dropna()
+    if len(pairs) < 48:
+        raise ValueError("Insufficient seasonal history")
+    x, y = pairs["lag"].to_numpy(), pairs["current"].to_numpy()
+    variance = np.sum((x - x.mean()) ** 2)
+    slope = float(np.sum((x - x.mean()) * (y - y.mean())) / variance) if variance > 0 else 0.0
+    slope = float(np.clip(slope, -0.999, 0.999))
+    return SeasonalCandidate(float(y.mean() - slope * x.mean()), slope)

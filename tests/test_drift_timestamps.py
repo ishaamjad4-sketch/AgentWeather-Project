@@ -49,7 +49,7 @@ class DriftTimestampTests(unittest.TestCase):
                 root / "observations.csv", index=False
             )
             pd.DataFrame({
-                "issued_at": ["2026-01-01T23:00:00"] * 23 + ["20260101T130736634466Z", "2026-01-01T23:30:00"],
+                "issued_at": ["2026-01-01T23:00:00"] * 23 + ["20260101T230000000000Z", "2026-01-01T23:30:00"],
                 "valid_time": [t.isoformat() if i % 2 else str(t) for i, t in enumerate(times)] + [str(times[0])],
                 "metric": ["temperature_c"] * 25,
                 "run_id": ["test"] * 25,

@@ -173,19 +173,30 @@ def check_drift(run_id: str) -> dict:
             actual["actual"] = _observed(live, source)
             forecasts = ledger[(ledger["metric"] == metric) & (ledger["run_id"] == run_id)
                                & (ledger["issued_at"] < ledger["valid_time"])].copy()
-            forecasts = forecasts.sort_values("issued_at").drop_duplicates("valid_time", keep="last")
+            # Keep each issued lead. A valid hour can have 24 distinct forecasts.
+            forecasts = forecasts.drop_duplicates(["issued_at", "valid_time"], keep="last")
             matched = forecasts.merge(actual, left_on="valid_time", right_on="timestamp").dropna(subset=["actual", "forecast"])
-            sample_count = len(matched)
-            if sample_count >= MIN_ERROR_HOURS:
+            matched["lead"] = ((matched["valid_time"] - matched["issued_at"]).dt.total_seconds() / 3600).round().astype(int)
+            matched = matched[matched["lead"].between(1, 24)]
+            info = manifest["metrics"][metric]
+            references = info.get("test_scores_by_lead", {})
+            score_name = "brier" if metric == "rain_probability" else "rmse"
+            sample_count = matched["valid_time"].nunique()
+            matched = matched[matched["lead"].map(
+                lambda h: str(h) in references and references[str(h)].get(score_name, 0) > 0)]
+            if sample_count >= MIN_ERROR_HOURS and not matched.empty:
                 errors = matched["forecast"].to_numpy(dtype=float) - matched["actual"].to_numpy(dtype=float)
                 if metric == "wind_direction_deg":
                     errors = (errors + 180) % 360 - 180
-                score = float(np.mean(errors ** 2)) if metric == "rain_probability" else float(np.sqrt(np.mean(errors ** 2)))
-                score_name = "brier" if metric == "rain_probability" else "rmse"
-                info = manifest["metrics"][metric]
-                reference_score = info.get("test_scores", info["scores"]).get(score_name)
-                if reference_score and reference_score > 0:
-                    ratio = float(score / reference_score)
+                expected = matched["lead"].map(
+                    lambda h: references[str(h)][score_name]).to_numpy(dtype=float)
+                # Pool squared errors and lead-specific reference MSEs with
+                # identical lead weights. Brier scores already are mean squares.
+                denominator = np.mean(expected if metric == "rain_probability" else expected ** 2)
+                if denominator > 0:
+                    ratio = float(np.mean(errors ** 2) / denominator)
+                    if metric != "rain_probability":
+                        ratio = float(np.sqrt(ratio))
         model_action = "retrain_requested" if ratio is not None and ratio > MODEL_DRIFT_RATIO else "none"
         events.append({"time": now, "metric": metric, "type": "model", "score": ratio,
                        "threshold": MODEL_DRIFT_RATIO, "action": model_action, "sample_count": sample_count})
