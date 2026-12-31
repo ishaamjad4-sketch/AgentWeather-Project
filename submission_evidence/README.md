@@ -1,3 +1,26 @@
+## Current evidence
+
+The [forecast Actions run](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52976487095)
+completed forecast, agent processing, synchronization and drift-request processing
+on commit 8540d33. The [strict live LLM verification](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52975732247)
+succeeded on commit dfcf052. The public status does not identify the provider.
+
+- [Actions run](screenshots/forecast-actions.png)
+- [Local dashboard forecast](screenshots/local-forecast.png)
+- [Local agent activity](screenshots/local-agent-activity.png)
+- [Local SHAP explanations](screenshots/local-shap.png)
+
+The local screenshots use a fresh local workflow and live weather inputs on
+31 December 2026. The local workflow used the template because no provider
+or local model was configured in that environment. The hosted Streamlit app
+was asleep and its application view did not load after waking, so these
+screenshots do not establish the hosted dashboard's current state.
+
+The forecast run reported successful drift-request processing. This does
+not establish a genuine drift-triggered training event. Independent hazard
+labels remain unavailable. The separate strict LLM check proves generation
+worked in its verification run, not that the forecast run used an LLM.
+
 # Submission evidence
 
 ## Dashboard

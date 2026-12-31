@@ -134,5 +134,7 @@ Evaluation tables and limitations are documented in
 - [x] Add causal rate features, optional NASA POWER inputs and a standalone humidity rule.
 - [x] Add matched provider-based alert quality assessment to workflow state and dashboard.
 - [x] [Live LLM verification](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52975732247) succeeded on commit dfcf052. The strict check requires generated text and accepts local Qwen inference or a configured API provider.
-- [ ] Verify updated daily training and the deployed dashboard in the cloud environment.
+- [x] [Forecast and agent cloud run](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52976487095) completed on commit 8540d33.
+- [x] Capture local live-weather dashboard, agent activity and SHAP evidence in [submission evidence](submission_evidence/README.md).
+- [ ] Confirm the hosted dashboard is awake and current. Updated daily training remains unverified.
 - [ ] Review independent hazard outcomes when labels become available.
