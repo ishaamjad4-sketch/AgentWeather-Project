@@ -6,7 +6,7 @@ from src.report_language import generate_text
 
 
 def main():
-    result = generate_text("openai_verification", "Summarize this forecast: 24 degrees Celsius, light wind.")
+    result = generate_text("openai_verification", "Summarize this forecast: 24 degrees Celsius, light wind.", only="openai")
     if not result:
         path = DATA_DIR / "agent_calls.jsonl"
         reason = "disabled_or_no_record"

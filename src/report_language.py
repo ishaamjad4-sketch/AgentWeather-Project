@@ -1,4 +1,4 @@
-"""Optional language generation for public forecast summaries and alerts."""
+"""Generate weather text with configured providers and a local fallback."""
 import os
 import time
 from datetime import datetime, timezone
@@ -8,35 +8,54 @@ import requests
 from src.monitoring import append_log
 
 
-def generate_text(agent: str, prompt: str) -> str | None:
-    if os.getenv("AGENTWEATHER_OPENAI_ENABLED", "1") != "1":
-        return None
-    key = os.getenv("OPENAI_API_KEY")
-    model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-    record = {"time": datetime.now(timezone.utc).isoformat(), "agent": agent,
-              "model": model, "prompt": prompt, "response": None, "status": "failed"}
-    start = time.perf_counter()
-    try:
-        if not key:
-            record["error"] = "missing_key"
-            append_log("failure_log.jsonl", {"time": record["time"], "agent": agent, "error": "missing_key"})
-            return None
+def _request(provider, key, model, prompt):
+    if provider == "gemini":
         response = requests.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={"Authorization": f"Bearer {key}"},
-            json={"model": model, "messages": [{"role": "user", "content": prompt}],
-                  "temperature": 0.2, "max_tokens": 350}, timeout=30)
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            headers={"x-goog-api-key": key},
+            json={"contents": [{"parts": [{"text": prompt}]}],
+                  "generationConfig": {"temperature": 0.2, "maxOutputTokens": 700}}, timeout=30)
         response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"].strip()
-        if not content:
-            raise ValueError("Empty response")
-        record.update(response=content, status="success")
-        return content
-    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
-        status = getattr(getattr(error, "response", None), "status_code", None)
-        record["error"] = f"HTTP {status}" if status else type(error).__name__
-        append_log("failure_log.jsonl", {"time": record["time"], "agent": agent, "error": record["error"]})
+        return "".join(part.get("text", "") for part in response.json()["candidates"][0]["content"]["parts"]).strip()
+    url = ("https://api.moonshot.ai/v1/chat/completions" if provider == "kimi"
+           else "https://api.openai.com/v1/chat/completions")
+    response = requests.post(url, headers={"Authorization": f"Bearer {key}"},
+        json={"model": model, "messages": [{"role": "user", "content": prompt}],
+              "temperature": 0.2, "max_tokens": 350}, timeout=30)
+    response.raise_for_status()
+    return response.json()["choices"][0]["message"]["content"].strip()
+
+
+def generate_text(agent: str, prompt: str, *, only: str | None = None) -> str | None:
+    if os.getenv("AGENTWEATHER_LLM_ENABLED", "1") != "1":
         return None
-    finally:
-        record["latency_ms"] = round((time.perf_counter() - start) * 1000, 1)
-        append_log("agent_calls.jsonl", record)
+    providers = [
+        ("gemini", "GEMINI_API_KEY", os.getenv("GEMINI_MODEL", "gemini-2.5-flash")),
+        ("kimi", "KIMI_API_KEY", os.getenv("KIMI_MODEL", "moonshot-v1-8k")),
+        ("openai", "OPENAI_API_KEY", os.getenv("OPENAI_MODEL", "gpt-4o-mini")),
+    ]
+    for provider, variable, model in providers:
+        if only and provider != only:
+            continue
+        key = os.getenv(variable)
+        if not key:
+            continue
+        record = {"time": datetime.now(timezone.utc).isoformat(), "agent": agent,
+                  "provider": provider, "model": model, "prompt": prompt,
+                  "response": None, "status": "failed"}
+        start = time.perf_counter()
+        try:
+            content = _request(provider, key, model, prompt)
+            if not content:
+                raise ValueError("Empty response")
+            record.update(response=content, status="success")
+            return content
+        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+            status = getattr(getattr(error, "response", None), "status_code", None)
+            record["error"] = f"HTTP {status}" if status else type(error).__name__
+            append_log("failure_log.jsonl", {"time": record["time"], "agent": agent,
+                                             "provider": provider, "error": record["error"]})
+        finally:
+            record["latency_ms"] = round((time.perf_counter() - start) * 1000, 1)
+            append_log("agent_calls.jsonl", record)
+    return None

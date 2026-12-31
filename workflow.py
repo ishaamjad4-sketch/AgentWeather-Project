@@ -49,7 +49,7 @@ def report_node(state: WeatherState) -> dict:
     today = state["issued_at"][:10]
     previous_codes = {alert["code"] for alert in previous.get("alerts", [])}
     new_alert = any(alert["code"] not in previous_codes for alert in state["alerts"])
-    mode = "language" if os.getenv("AGENTWEATHER_OPENAI_ENABLED", "1") == "1" else "local"
+    mode = "language" if os.getenv("AGENTWEATHER_LLM_ENABLED", "1") == "1" else "local"
     if (previous.get("report_date") == today and previous.get("report") and not new_alert
             and previous.get("report_mode", "local") == mode):
         return {"report": previous["report"], "report_date": today, "report_mode": mode}
