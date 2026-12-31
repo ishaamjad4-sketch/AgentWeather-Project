@@ -99,3 +99,18 @@ Evaluation tables and limitations are documented in
 [FINAL_PROJECT_REPORT.md](FINAL_PROJECT_REPORT.md),
 [MODEL_COMPARISON.md](MODEL_COMPARISON.md) and
 [BACKFILLED_EVALUATION_RESULTS.md](BACKFILLED_EVALUATION_RESULTS.md).
+
+## Verification update — 31 December 2026
+
+- [Scheduled run 52889388806](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52889388806)
+  succeeded on commit `8523264`. Cloud restore, hourly forecast and agents,
+  and log upload all completed. This run preceded the changes in this update.
+- Wind-direction data drift now compares angles relative to the reference
+  circular mean. A near-uniform reference uses north as the fixed origin.
+  The earlier linear PSI of 0.93 should be reassessed with this method.
+- Pending retraining requests retain their original trigger until consumed.
+  The offline suite passes 31 tests, including circular rotation and pending
+  request regression tests. A push-triggered test workflow is included.
+- A genuine drift-triggered cloud training run and independently labelled
+  alert outcomes remain unverified. Groq reporting requires the repository
+  secret described above.

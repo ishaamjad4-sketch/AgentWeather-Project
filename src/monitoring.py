@@ -99,6 +99,21 @@ def population_stability(reference: pd.Series, live: pd.Series) -> float | None:
     return float(np.sum((actual - expected) * np.log(actual / expected)))
 
 
+def circular_stability(reference: pd.Series, live: pd.Series) -> float | None:
+    """Compare directions relative to the reference mean, across north."""
+    angles = np.deg2rad(reference.dropna().to_numpy(dtype=float))
+    if len(angles) < 200 or len(live.dropna()) < 48:
+        return None
+    sine, cosine = np.mean(np.sin(angles)), np.mean(np.cos(angles))
+    # A near-uniform reference has no stable mean direction.
+    center = np.rad2deg(np.arctan2(sine, cosine)) if np.hypot(sine, cosine) > 0.05 else 0.0
+
+    def rotate(values):
+        return (pd.to_numeric(values, errors="coerce") - center + 180) % 360 - 180
+
+    return population_stability(rotate(reference), rotate(live))
+
+
 def check_drift(run_id: str) -> dict:
     from src.hourly_models import METRICS, REGISTRY
 
@@ -128,7 +143,8 @@ def check_drift(run_id: str) -> dict:
     for metric, source in METRICS.items():
         data_score = None
         if reference is not None and live is not None and source in reference and source in live:
-            data_score = population_stability(_observed(reference, source), _observed(live, source))
+            stability = circular_stability if metric == "wind_direction_deg" else population_stability
+            data_score = stability(_observed(reference, source), _observed(live, source))
         data_action = "retrain_requested" if data_score is not None and data_score > DATA_DRIFT_THRESHOLD else "none"
         events.append({"time": now, "metric": metric, "type": "data", "score": data_score,
                        "threshold": DATA_DRIFT_THRESHOLD, "action": data_action})
@@ -156,6 +172,7 @@ def check_drift(run_id: str) -> dict:
         events.append({"time": now, "metric": metric, "type": "model", "score": ratio,
                        "threshold": MODEL_DRIFT_RATIO, "action": model_action, "sample_count": sample_count})
     request_path = DATA_DIR / "retraining_requested.json"
+    previous = {}
     if request_path.exists():
         previous = json.loads(request_path.read_text(encoding="utf-8"))
         completed_at = previous.get("time") if previous.get("status") == "completed" else None
@@ -166,7 +183,8 @@ def check_drift(run_id: str) -> dict:
     for event in events:
         append_log("drift_log.jsonl", event)
     requested = any(event["action"] == "retrain_requested" for event in events)
-    if requested:
+    # Preserve the original trigger until a training run consumes it.
+    if requested and previous.get("status") != "pending":
         write_json("retraining_requested.json", {"status": "pending", "time": now, "run_id": run_id, "events": [
             event for event in events if event["action"] == "retrain_requested"
         ]})

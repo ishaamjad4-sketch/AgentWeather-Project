@@ -5,7 +5,6 @@ import json
 import time
 from tempfile import TemporaryDirectory
 
-import hopsworks
 import pandas as pd
 
 
@@ -40,6 +39,8 @@ def _insert_with_retry(group, frame, max_attempts: int = 3, base_delay: float = 
 
 
 def main():
+    import hopsworks
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", required=True)
     args = parser.parse_args()

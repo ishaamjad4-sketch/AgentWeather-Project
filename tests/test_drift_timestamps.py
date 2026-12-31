@@ -10,6 +10,29 @@ from src import monitoring
 
 
 class DriftTimestampTests(unittest.TestCase):
+    def test_direction_drift_is_invariant_to_rotation(self):
+        reference = pd.Series([350., 355., 0., 5., 10.] * 60)
+        live = pd.Series([355., 0., 5.] * 24)
+        original = monitoring.circular_stability(reference, live)
+        rotated = monitoring.circular_stability((reference + 90) % 360, (live + 90) % 360)
+        self.assertAlmostEqual(original, rotated)
+        self.assertAlmostEqual(monitoring.circular_stability(reference, reference), 0)
+        self.assertGreater(monitoring.circular_stability(reference, (live + 180) % 360), 0.25)
+
+    def test_pending_request_keeps_original_trigger(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            pd.DataFrame({"timestamp": pd.date_range("2026-01-01", periods=300, freq="h"),
+                          "temperature_2m": list(range(300))}).to_csv(root / "training_features.csv", index=False)
+            pd.DataFrame({"timestamp": pd.date_range("2026-02-01", periods=72, freq="h"),
+                          "temperature_2m": [1000.] * 72}).to_csv(root / "observations.csv", index=False)
+            request = {"status": "pending", "time": "original", "run_id": "original"}
+            (root / "retraining_requested.json").write_text(json.dumps(request), encoding="utf-8")
+            with patch.object(monitoring, "DATA_DIR", root), patch("src.hourly_models.REGISTRY", root / "registry"):
+                result = monitoring.check_drift("test")
+            self.assertTrue(result["retrain_requested"])
+            self.assertEqual(json.loads((root / "retraining_requested.json").read_text()), request)
+
     def test_restored_mixed_timestamps_match_observations(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
