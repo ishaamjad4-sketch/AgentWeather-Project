@@ -70,10 +70,12 @@ def write_report(forecast: pd.DataFrame, alerts: list[dict], *, use_llm: bool = 
         record.update({"response": content, "status": "success"})
         return content
     except (requests.RequestException, KeyError, ValueError, TypeError, AttributeError) as error:
-        record["error"] = type(error).__name__
-        append_log("failure_log.jsonl", {"time": record["time"], "agent": "weather_report", "error": type(error).__name__})
+        status = getattr(getattr(error, "response", None), "status_code", None)
+        detail = f"HTTP {status}" if isinstance(status, int) else type(error).__name__
+        record["error"] = detail
+        append_log("failure_log.jsonl", {"time": record["time"], "agent": "weather_report", "error": detail})
         if require_llm:
-            raise RuntimeError(f"OpenAI report failed ({type(error).__name__}).") from None
+            raise RuntimeError(f"OpenAI report failed ({detail}).") from None
         return fallback
     finally:
         record["latency_ms"] = round((time.perf_counter() - started) * 1000, 1)

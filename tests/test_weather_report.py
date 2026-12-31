@@ -51,3 +51,13 @@ class WeatherReportTests(unittest.TestCase):
     def test_verification_fails_on_api_error(self, post, log):
         with self.assertRaisesRegex(RuntimeError, "Timeout"):
             write_report(self.forecast, [], require_llm=True)
+
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"})
+    @patch("agents.weather_report.append_log")
+    @patch("agents.weather_report.requests.post")
+    def test_verification_reports_http_status(self, post, log):
+        response = requests.Response()
+        response.status_code = 429
+        post.return_value = response
+        with self.assertRaisesRegex(RuntimeError, "HTTP 429"):
+            write_report(self.forecast, [], require_llm=True)
