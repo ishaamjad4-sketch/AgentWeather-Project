@@ -76,6 +76,9 @@ For GitHub Actions, configure the HOPSWORKS_API_KEY secret and HOPSWORKS_PROJECT
 
 For Streamlit deployment, use dashboard/app.py as the entry point and configure the Hopsworks environment values in the hosting service. See [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) for evidence and remaining items.
 
+To verify a fresh OpenAI report, dispatch the AgentWeather pipeline with
+`verify-report`. The job fails if the API cannot generate a report.
+
 ## Data and limitations
 
 - [Open-Meteo](https://open-meteo.com/) supplies historical and recent weather and air-quality inputs. Reanalysis is modelled data and may differ from station measurements.

@@ -42,3 +42,12 @@ class WeatherReportTests(unittest.TestCase):
     def test_missing_key_uses_fallback(self, post):
         self.assertIn("weather outlook", write_report(self.forecast, []))
         post.assert_not_called()
+        with self.assertRaisesRegex(RuntimeError, "unavailable"):
+            write_report(self.forecast, [], require_llm=True)
+
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"})
+    @patch("agents.weather_report.append_log")
+    @patch("agents.weather_report.requests.post", side_effect=requests.Timeout)
+    def test_verification_fails_on_api_error(self, post, log):
+        with self.assertRaisesRegex(RuntimeError, "Timeout"):
+            write_report(self.forecast, [], require_llm=True)

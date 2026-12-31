@@ -37,12 +37,15 @@ def _fallback(summary: dict) -> str:
             f"US AQI is forecast at {span('aqi', '')} and UV at {span('uv_index', '')}. {alerts}")
 
 
-def write_report(forecast: pd.DataFrame, alerts: list[dict], *, use_llm: bool = True) -> str:
+def write_report(forecast: pd.DataFrame, alerts: list[dict], *, use_llm: bool = True,
+                 require_llm: bool = False) -> str:
     summary = _summary(forecast, alerts)
     fallback = _fallback(summary)
     key = os.getenv("OPENAI_API_KEY")
     model = os.getenv("OPENAI_MODEL") or "gpt-5-mini"
     if not use_llm or not key:
+        if require_llm:
+            raise RuntimeError("OpenAI reporting is unavailable.")
         return fallback
 
     prompt = ("Write a short factual news-style weather report using only the supplied forecast summary. "
@@ -69,6 +72,8 @@ def write_report(forecast: pd.DataFrame, alerts: list[dict], *, use_llm: bool = 
     except (requests.RequestException, KeyError, ValueError, TypeError, AttributeError) as error:
         record["error"] = type(error).__name__
         append_log("failure_log.jsonl", {"time": record["time"], "agent": "weather_report", "error": type(error).__name__})
+        if require_llm:
+            raise RuntimeError(f"OpenAI report failed ({type(error).__name__}).") from None
         return fallback
     finally:
         record["latency_ms"] = round((time.perf_counter() - started) * 1000, 1)
