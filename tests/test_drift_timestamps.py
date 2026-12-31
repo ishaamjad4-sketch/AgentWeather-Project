@@ -30,7 +30,9 @@ class DriftTimestampTests(unittest.TestCase):
             (root / "retraining_requested.json").write_text(json.dumps(request), encoding="utf-8")
             with patch.object(monitoring, "DATA_DIR", root), patch("src.hourly_models.REGISTRY", root / "registry"):
                 result = monitoring.check_drift("test")
-            self.assertTrue(result["retrain_requested"])
+            self.assertFalse(result["retrain_requested"])
+            event = next(e for e in result["events"] if e["metric"] == "temperature_c" and e["type"] == "data")
+            self.assertEqual(event["action"], "monitor_only")
             self.assertEqual(json.loads((root / "retraining_requested.json").read_text()), request)
 
     def test_restored_mixed_timestamps_match_observations(self):
@@ -60,7 +62,7 @@ class DriftTimestampTests(unittest.TestCase):
             event = next(e for e in result["events"]
                          if e["metric"] == "temperature_c" and e["type"] == "model")
             self.assertEqual(event["sample_count"], 24)
-            self.assertAlmostEqual(event["score"], 0.5)
+            self.assertIsNone(event["score"])  # 24 hours is below the retraining threshold.
 
     def test_compact_utc_and_invalid_timestamps(self):
         parsed = monitoring._utc_times(pd.Series(["20261221T130736634466Z", "invalid"]))

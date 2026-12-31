@@ -115,3 +115,43 @@ class ReviewFeatureTests(unittest.TestCase):
     def test_local_model_fallback(self, request, log):
         self.assertEqual(generate_text("report", "forecast"), "Local model response")
         self.assertEqual(log.call_args.args[1]["provider"], "local_llama_cpp")
+
+    def test_source_comparison_wraps_direction(self):
+        from src.compare_data_sources import compare
+        history = pd.DataFrame({"timestamp": ["2026-01-01"], "wind_direction_10m": [359.]})
+        live = pd.DataFrame({"timestamp": ["2026-01-01"], "wind_direction_10m": [1.]})
+        result = compare(history, live)[0]
+        self.assertEqual(result["matched_hours"], 1)
+        self.assertEqual(result["mean_absolute_difference"], 2)
+
+    def test_selected_model_has_separate_test_scores(self):
+        from src.hourly_models import train_hourly
+        times = pd.date_range("2025-01-01", periods=650, freq="h")
+        frame = pd.DataFrame({"timestamp": times, "temperature_2m": np.sin(np.arange(650) / 24) * 5 + 20})
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            frame.to_csv(root / "data.csv", index=False)
+            with (patch("src.hourly_models.METRICS", {"temperature_c": "temperature_2m"}),
+                  patch("src.hourly_models.RandomForestRegressor",
+                        return_value=RandomForestRegressor(n_estimators=3, random_state=1)),
+                  patch("src.sarimax_candidate.fit_seasonal", side_effect=ValueError),
+                  patch("src.explain_models.explain"), patch("src.explain_shap.export_shap")):
+                run = train_hourly(root / "data.csv", root / "registry")
+            info = json.loads((run / "manifest.json").read_text())["metrics"]["temperature_c"]
+            self.assertIn("test_scores", info)
+            self.assertIn("test_baseline_scores", info)
+            self.assertGreater(pd.Timestamp(info["test_start"]), times[400])
+
+    def test_provider_benchmark_matches_issuance_and_run(self):
+        from src.provider_benchmark import evaluate
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            row = {"issued_at": "2026-01-01T00:00:00", "valid_time": "2026-01-01T01:00:00",
+                   "metric": "temperature_c", "run_id": "run", "forecast": 20.}
+            pd.DataFrame([row, {**row, "valid_time": "2026-01-01T02:00:00"}]).to_csv(root / "project.csv", index=False)
+            pd.DataFrame([{**row, "forecast": 22.},
+                          {**row, "valid_time": "2026-01-01T02:00:00", "run_id": "other"}]).to_csv(root / "provider.csv", index=False)
+            pd.DataFrame({"timestamp": ["2026-01-01T01:00:00"], "temperature_2m": [21.]}).to_csv(root / "actual.csv", index=False)
+            result = evaluate(root / "project.csv", root / "provider.csv", root / "actual.csv")
+            self.assertEqual(len(result), 2)
+            self.assertEqual(result[0]["matched_pairs"], 1)

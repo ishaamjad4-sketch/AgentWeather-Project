@@ -182,9 +182,12 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
         if len(available) < 480:
             print(f"Skipping {metric}, insufficient observed history.", flush=True)
             continue
-        cutoff = frame.iloc[available[int(len(available) * 0.8)]]["timestamp"]
-        train_indices = available[(frame.iloc[available]["timestamp"] < cutoff - pd.Timedelta(hours=24)).to_numpy()]
-        val_indices = available[(frame.iloc[available]["timestamp"] >= cutoff).to_numpy()]
+        cutoff = frame.iloc[available[int(len(available) * 0.65)]]["timestamp"]
+        test_start = frame.iloc[available[int(len(available) * 0.80)]]["timestamp"]
+        times = frame.iloc[available]["timestamp"]
+        train_indices = available[(times < cutoff - pd.Timedelta(hours=24)).to_numpy()]
+        val_indices = available[((times >= cutoff) & (times < test_start - pd.Timedelta(hours=24))).to_numpy()]
+        test_indices = available[(times >= test_start).to_numpy()]
         train_indices = _sample_origins(train_indices, 4000, 42)
         val_indices = _sample_origins(val_indices, 1000, 43)
         x_train, y_train, _, _ = _examples(frame, observed, train_indices, features)
@@ -203,6 +206,10 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
         best_score = baseline_scores[score_key]
         if metric == "rain_probability":
             if len(np.unique(y_train)) < 2:
+                _, y_test, test_baseline, _ = _examples(frame, observed, test_indices, features)
+                selected["test_scores"] = _scores(metric, y_test, test_baseline)
+                selected["test_baseline_scores"] = selected["test_scores"]
+                selected["test_start"] = str(test_start)
                 manifest["metrics"][metric] = selected
                 continue
             candidates = [
@@ -254,6 +261,19 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
             artifact = run_dir / f"{metric}.joblib"
             if artifact.exists():
                 artifact.unlink()
+        # The final block is scored only after model selection. It never
+        # participates in fitting, feature selection or candidate selection.
+        x_test_all, y_test, test_baseline, _ = _examples(frame, observed, test_indices, features)
+        if selected["model"] == "naive_24h":
+            test_prediction = test_baseline
+        elif selected["model"] == "sarimax":
+            test_prediction = _bound(metric, joblib.load(run_dir / f"{metric}.joblib").predict(test_baseline))
+        else:
+            test_model = joblib.load(run_dir / f"{metric}.joblib")
+            test_prediction = _predict(test_model, metric, x_test_all[columns])
+        selected["test_scores"] = _scores(metric, y_test, test_prediction)
+        selected["test_baseline_scores"] = _scores(metric, y_test, test_baseline)
+        selected["test_start"] = str(test_start)
         manifest["metrics"][metric] = selected
         if metric in previous_metrics and baseline_scores[score_key] > 0:
             previous = previous_metrics[metric]
@@ -264,7 +284,7 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
                 prior_prediction = _bound(metric, prior_model.predict(baseline))
             else:
                 prior_model = joblib.load(previous_dir / f"{metric}.joblib")
-                prior_prediction = _predict(prior_model, metric, x_val_all[previous["features"]])
+                prior_prediction = _predict(prior_model, metric, x_val_all.reindex(columns=previous["features"]))
             prior_score = _scores(metric, y_val, prior_prediction)[score_key]
             comparisons.append((metric, best_score / baseline_scores[score_key], prior_score / baseline_scores[score_key]))
 

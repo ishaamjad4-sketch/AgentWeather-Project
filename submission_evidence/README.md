@@ -97,3 +97,16 @@ Use **AgentWeather pipeline → verify-cloud-evidence** to inspect stored
 completed training records with drift trigger provenance. A zero count
 leaves genuine drift-triggered training unconfirmed. The check only reads
 cloud records.
+
+## Source and forecast comparison
+
+[Source overlap check](source-comparison.json) records the local archive and
+recent-input overlap on 31 December. No matching hours were available in
+this check, so the source difference is unmeasured. The archive has a
+publication delay. The comparison command can score overlapping timestamps
+when available.
+
+The workflow now records Open-Meteo forecasts alongside project forecasts.
+Use `python -m src.provider_benchmark` after observations mature. Comparisons
+require the same issuance, valid hour, metric and model run. Provider
+observations remain modelled estimates.

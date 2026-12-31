@@ -24,7 +24,8 @@ MODEL_NAME = "agentweather_hourly"
 HISTORY = "agentweather_history"
 LIVE = "agentweather_live_features"
 RECORDS = "agentweather_records"
-CSV_RECORDS = {"forecast_ledger": "forecast_ledger.csv", "observations": "observations.csv"}
+CSV_RECORDS = {"forecast_ledger": "forecast_ledger.csv", "observations": "observations.csv",
+               "provider_forecast_ledger": "provider_forecast_ledger.csv"}
 JSONL_RECORDS = {"drift_log": "drift_log.jsonl", "agent_calls": "agent_calls.jsonl", "failure_log": "failure_log.jsonl"}
 JSON_RECORDS = {"agent_state": "agent_state.json", "retraining_request": "retraining_requested.json"}
 

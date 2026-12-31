@@ -1,5 +1,24 @@
 # AgentWeather project report
 
+## Results at a glance
+
+The bundled model's historical validation scores were used in selection and can be optimistic. They are not untouched test results.
+
+| Metric | Selected model | Selected score | Seasonal naive |
+|---|---|---:|---:|
+| temperature_c | random_forest | 2.061 | 2.103 |
+| humidity_pct | ridge | 9.636 | 10.566 |
+| precipitation_mm | ridge | 0.473 | 0.632 |
+| rain_probability | random_forest | 0.072 | 0.132 |
+| aqi | ridge | 18.778 | 32.694 |
+| uv_index | naive_24h | 0.193 | 0.193 |
+| wind_speed_ms | ridge | 0.960 | 1.273 |
+| wind_direction_deg | random_forest | 71.904 | 80.568 |
+
+Lower is better. Rain probability uses Brier score and other metrics use RMSE. Temperature offers little improvement and its MAE is worse than naive. Wind direction and precipitation have weak explained variance. AQI shows the clearest improvement.
+
+New training uses chronological training, validation and final test blocks with a 24-hour purge at boundaries. Test scores are saved in each new manifest. Existing screenshots and scores predate this change. A new cloud training run is needed for updated test results.
+
 ## Scope
 
 AgentWeather forecasts the next 24 hours for Gujranwala, Pakistan. Outputs
@@ -59,7 +78,27 @@ flags and eight model checks. These counts describe one snapshot and do
 not establish alert precision or model degradation. Review alert examples,
 false positives, LLM latency and failures over a longer period.
 
-## Cloud and deployment evidence
+## Reproduction
+
+Install dependencies with `uv pip install -r requirements-cloud.txt`.
+With the project environment configured, run
+`python -m src.cloud_status` to inspect registry metadata and
+`python -m unittest discover -s tests -v` for local checks.
+Managed bootstrap scripts are in `src/hops_history_job.py` and
+`src/hops_records_job.py`. They read staged files from
+`Resources/agentweather_bootstrap` and currently target Gujranwala.
+
+## Evaluation update
+
+The seasonal candidate fits an intercept and one 24-hour lag coefficient using a seasonal AR model. At leads 1–24 its conditional prediction is the intercept plus the coefficient times the observed seasonal lag. The current code adds daily seasonal comparison, causal rate features, a standalone humidity alert, optional NASA POWER inputs and SHAP exports. Agent activity includes matched hourly alert quality when observations exist. Existing score tables and screenshots describe earlier runs. A fresh cloud training run is needed to verify the new test protocol in deployment.
+
+## Live language verification
+
+[GitHub Actions verification](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52975732247) succeeded on commit dfcf052. The strict check requires generated text from a configured provider or local Qwen inference. The public run status does not identify which provider responded. A full forecast-and-agent cloud run on this commit remains to be verified.
+
+## Appendix: historical cloud runs and deployment evidence
+
+### Cloud and deployment evidence
 
 - Hopsworks project `AgentWeatherGujranwala` reported
   `agentweather_history`, `agentweather_live_features` and
@@ -138,7 +177,7 @@ false positives, LLM latency and failures over a longer period.
   09:44 UTC, the next hourly run will create and consume a drift request
   with trigger provenance.
 
-## Remaining operational work
+### Historical operational notes
 
 Automatic daily training is verified by scheduled run 55 and the hourly
 forecast by scheduled run 60. A genuine drift-triggered training run remains
@@ -155,20 +194,4 @@ Dashboard screenshots and workflow links are collected in
 [submission evidence](submission_evidence/README.md). Keep credentials and
 raw private logs out of Git.
 
-## Reproduction
-
-Install dependencies with `uv pip install -r requirements-cloud.txt`.
-With the project environment configured, run
-`python -m src.cloud_status` to inspect registry metadata and
-`python -m unittest discover -s tests -v` for local checks.
-Managed bootstrap scripts are in `src/hops_history_job.py` and
-`src/hops_records_job.py`. They read staged files from
-`Resources/agentweather_bootstrap` and currently target Gujranwala.
-
-## Evaluation update
-
-The current code adds daily SARIMAX comparison, causal rate features, a standalone humidity alert, optional NASA POWER inputs and SHAP exports. Agent activity includes matched hourly alert quality when observations exist. Existing score tables and screenshots describe earlier runs. A fresh cloud training and LLM-enabled run are needed to verify these additions in deployment.
-
-## Live language verification
-
-[GitHub Actions verification](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52975732247) succeeded on commit dfcf052. The strict check requires generated text from a configured provider or local Qwen inference. The public run status does not identify which provider responded. A full forecast-and-agent cloud run on this commit remains to be verified.
+The Open-Meteo comparison is prospective. A live capture succeeded locally, and scores require matured matched observations. Archive and recent forecast inputs have different time coverage. The comparison tool reports overlap explicitly.

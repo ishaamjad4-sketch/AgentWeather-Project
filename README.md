@@ -48,7 +48,7 @@ The fixed-horizon comparison is available through `python -m src.train_models`. 
 ## Reporting, explanations and secondary data
 
 The four LangGraph nodes run forecast, alert, report and drift processing.
-Alert thresholds remain deterministic. Optional OpenAI generation supplies
+Alert thresholds remain deterministic. Language generation supplies
 commentary for triggered alerts and a daily weather briefing. The local
 template is used when generation is disabled or fails.
 
@@ -145,3 +145,9 @@ direction and alerts. Local report generation is logged as `local_template`.
 - [AirNow](https://www.airnow.gov/aqi/aqi-basics/) and [WHO](https://www.who.int/News-Room/Questions-and-Answers/Item/Radiation-the-Ultraviolet-(Uv)-Index) provide AQI and UV background.
 - Drift thresholds are initial heuristics. Seasonal changes can trigger alerts. Review them against accumulated observations.
 - Review provider terms and usage limits before enabling scheduled collection.
+
+## Evaluation and data-source checks
+
+New training reserves a final 20% block for testing and uses a separate 15% validation block for selection. Both boundaries use a 24-hour purge. The seasonal candidate predicts the intercept plus a fitted coefficient times the 24-hour lag. Data shifts are informational and retraining requires sustained matched forecast error.
+
+The workflow records Open-Meteo forecasts alongside project forecasts. Once observations mature, run `python -m src.provider_benchmark` for matched comparisons. Run `python -m src.compare_data_sources` to measure overlapping archive and live inputs. Zero overlap cannot establish source agreement.

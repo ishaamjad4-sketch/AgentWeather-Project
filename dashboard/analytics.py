@@ -25,6 +25,27 @@ def read_csv(path):
 
 
 def comparison_view(data_dir):
+    pointer = data_dir / "hourly_models" / "current.json"
+    if pointer.is_file():
+        try:
+            run_id = json.loads(pointer.read_text(encoding="utf-8"))["run_id"]
+            manifest = json.loads((pointer.parent / "runs" / run_id / "manifest.json").read_text(encoding="utf-8"))
+            rows = [{"metric": metric, "model": info["model"], **info["test_scores"]}
+                    for metric, info in manifest["metrics"].items() if "test_scores" in info]
+            if rows:
+                st.subheader("Untouched test block")
+                st.caption("Selected models evaluated after validation-based selection.")
+                st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+        except (ValueError, KeyError, OSError):
+            st.warning("Current test scores could not be read.")
+    from src.provider_benchmark import evaluate
+    rows = evaluate(data_dir / "forecast_ledger.csv", data_dir / "provider_forecast_ledger.csv",
+                    data_dir / "observations.csv")
+    st.subheader("Open-Meteo forecast comparison")
+    if rows:
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+    else:
+        st.caption("No matched, matured project and provider forecasts are available yet.")
     scores = read_csv(data_dir / 'rolling_evaluation_backfilled' / 'scores.csv')
     if scores.empty:
         st.info('Seasonal evaluation scores are not available yet.')

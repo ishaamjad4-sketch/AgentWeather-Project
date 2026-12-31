@@ -35,6 +35,13 @@ def forecast_node(state: WeatherState) -> dict:
     save_observations(recent)
     recent.to_csv(DATA_DIR / "live_features.csv", index=False)
     pointer = json.loads((REGISTRY / "current.json").read_text(encoding="utf-8"))
+    from src.provider_benchmark import capture
+    import requests
+    try:
+        capture(pd.Timestamp(recent.iloc[-1]["timestamp"]).isoformat(), pointer["run_id"], forecast)
+    except (requests.RequestException, ValueError, KeyError) as error:
+        append_log("failure_log.jsonl", {"time": datetime.now(timezone.utc).isoformat(),
+                                         "agent": "provider_benchmark", "error": type(error).__name__})
     records = json.loads(forecast.to_json(orient="records", date_format="iso"))
     return {"issued_at": pd.Timestamp(recent.iloc[-1]["timestamp"]).isoformat(),
             "run_id": pointer["run_id"], "forecast": records}

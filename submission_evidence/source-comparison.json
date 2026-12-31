@@ -1,0 +1,50 @@
+[
+  {
+    "metric": "temperature_c",
+    "matched_hours": 0,
+    "mean_absolute_difference": null,
+    "mean_difference": null
+  },
+  {
+    "metric": "humidity_pct",
+    "matched_hours": 0,
+    "mean_absolute_difference": null,
+    "mean_difference": null
+  },
+  {
+    "metric": "precipitation_mm",
+    "matched_hours": 0,
+    "mean_absolute_difference": null,
+    "mean_difference": null
+  },
+  {
+    "metric": "rain_probability",
+    "matched_hours": 0,
+    "mean_absolute_difference": null,
+    "mean_difference": null
+  },
+  {
+    "metric": "aqi",
+    "matched_hours": 0,
+    "mean_absolute_difference": null,
+    "mean_difference": null
+  },
+  {
+    "metric": "uv_index",
+    "matched_hours": 0,
+    "mean_absolute_difference": null,
+    "mean_difference": null
+  },
+  {
+    "metric": "wind_speed_ms",
+    "matched_hours": 0,
+    "mean_absolute_difference": null,
+    "mean_difference": null
+  },
+  {
+    "metric": "wind_direction_deg",
+    "matched_hours": 0,
+    "mean_absolute_difference": null,
+    "mean_difference": null
+  }
+]

@@ -23,6 +23,17 @@ class DriftTrainingIntegrationTests(unittest.TestCase):
                 "timestamp": pd.date_range("2026-02-01", periods=72, freq="h"),
                 "temperature_2m": [1000.] * 72,
             }).to_csv(root / "observations.csv", index=False)
+            times = pd.date_range("2026-02-01", periods=168, freq="h")
+            pd.DataFrame({"timestamp": times, "temperature_2m": 10.}).to_csv(
+                root / "observations.csv", index=False)
+            pd.DataFrame({"issued_at": times - pd.Timedelta(hours=24), "valid_time": times,
+                          "metric": "temperature_c", "run_id": "previous", "forecast": 20.}).to_csv(
+                root / "forecast_ledger.csv", index=False)
+            registry = root / "registry" / "runs" / "previous"
+            registry.mkdir(parents=True)
+            (registry / "manifest.json").write_text(json.dumps({
+                "metrics": {"temperature_c": {"scores": {"rmse": 2.0}}}
+            }), encoding="utf-8")
             with (
                 patch.object(monitoring, "DATA_DIR", root),
                 patch("src.hourly_models.REGISTRY", root / "registry"),

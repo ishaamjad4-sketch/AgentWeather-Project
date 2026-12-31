@@ -14,6 +14,7 @@ from src.config import DATA_DIR, TIMEZONE
 
 DATA_DRIFT_THRESHOLD = 0.25
 MODEL_DRIFT_RATIO = 1.5
+MIN_ERROR_HOURS = 168
 
 
 def append_log(filename: str, record: dict) -> None:
@@ -122,8 +123,8 @@ def check_drift(run_id: str) -> dict:
     live_path = DATA_DIR / "observations.csv"
     ledger_path = DATA_DIR / "forecast_ledger.csv"
     manifest_path = REGISTRY / "runs" / run_id / "manifest.json"
-    reference = pd.read_csv(reference_path, parse_dates=["timestamp"]).tail(24 * 90) if reference_path.exists() else None
-    live = pd.read_csv(live_path).tail(72) if live_path.exists() else None
+    reference = pd.read_csv(reference_path, parse_dates=["timestamp"]) if reference_path.exists() else None
+    live = pd.read_csv(live_path).tail(24 * 14) if live_path.exists() else None
     # Parse timestamps via _utc_times so mixed legacy formats are not coerced
     # prematurely by read_csv(parse_dates=...).
     ledger = pd.read_csv(ledger_path) if ledger_path.exists() else None
@@ -139,13 +140,29 @@ def check_drift(run_id: str) -> dict:
         )
         ledger = ledger.dropna(subset=["issued_at", "valid_time", "forecast"])
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {"metrics": {}}
+    # Compare the live window with prior years at the same time of year.
+    # Distribution shifts are diagnostic only. Weather changes naturally.
+    seasonal_reference = None
+    if reference is not None and live is not None and not live.empty:
+        end = live["timestamp"].max()
+        start = live["timestamp"].min()
+        if pd.notna(end) and pd.notna(start):
+            local = _utc_times(reference["timestamp"])
+            day = local.dt.tz_convert(TIMEZONE).dt.day_of_year
+            target_day = end.tz_convert(TIMEZONE).day_of_year
+            distance = (day - target_day).abs()
+            mask = (local < start - pd.Timedelta(days=14)) & (np.minimum(distance, 366 - distance) <= 45)
+            seasonal_reference = reference.loc[mask]
+            if len(seasonal_reference) < 200:
+                seasonal_reference = reference.loc[(local < start - pd.Timedelta(days=14)) &
+                                                   (local >= start - pd.Timedelta(days=365))]
     events = []
     for metric, source in METRICS.items():
         data_score = None
-        if reference is not None and live is not None and source in reference and source in live:
+        if seasonal_reference is not None and source in seasonal_reference and source in live:
             stability = circular_stability if metric == "wind_direction_deg" else population_stability
-            data_score = stability(_observed(reference, source), _observed(live, source))
-        data_action = "retrain_requested" if data_score is not None and data_score > DATA_DRIFT_THRESHOLD else "none"
+            data_score = stability(_observed(seasonal_reference, source), _observed(live, source))
+        data_action = "monitor_only" if data_score is not None and data_score > DATA_DRIFT_THRESHOLD else "none"
         events.append({"time": now, "metric": metric, "type": "data", "score": data_score,
                        "threshold": DATA_DRIFT_THRESHOLD, "action": data_action})
 
@@ -159,13 +176,14 @@ def check_drift(run_id: str) -> dict:
             forecasts = forecasts.sort_values("issued_at").drop_duplicates("valid_time", keep="last")
             matched = forecasts.merge(actual, left_on="valid_time", right_on="timestamp").dropna(subset=["actual", "forecast"])
             sample_count = len(matched)
-            if sample_count >= 24:
+            if sample_count >= MIN_ERROR_HOURS:
                 errors = matched["forecast"].to_numpy(dtype=float) - matched["actual"].to_numpy(dtype=float)
                 if metric == "wind_direction_deg":
                     errors = (errors + 180) % 360 - 180
                 score = float(np.mean(errors ** 2)) if metric == "rain_probability" else float(np.sqrt(np.mean(errors ** 2)))
                 score_name = "brier" if metric == "rain_probability" else "rmse"
-                reference_score = manifest["metrics"][metric]["scores"].get(score_name)
+                info = manifest["metrics"][metric]
+                reference_score = info.get("test_scores", info["scores"]).get(score_name)
                 if reference_score and reference_score > 0:
                     ratio = float(score / reference_score)
         model_action = "retrain_requested" if ratio is not None and ratio > MODEL_DRIFT_RATIO else "none"
