@@ -25,6 +25,7 @@ class WeatherState(TypedDict, total=False):
     alerts: list[dict]
     report: str
     report_date: str
+    report_mode: str
     drift: dict
 
 
@@ -48,10 +49,12 @@ def report_node(state: WeatherState) -> dict:
     today = state["issued_at"][:10]
     previous_codes = {alert["code"] for alert in previous.get("alerts", [])}
     new_alert = any(alert["code"] not in previous_codes for alert in state["alerts"])
-    if previous.get("report_date") == today and previous.get("report") and not new_alert:
-        return {"report": previous["report"], "report_date": today}
+    mode = "language" if os.getenv("AGENTWEATHER_GROQ_ENABLED", "0") == "1" else "local"
+    if (previous.get("report_date") == today and previous.get("report") and not new_alert
+            and previous.get("report_mode", "local") == mode):
+        return {"report": previous["report"], "report_date": today, "report_mode": mode}
     report = write_report(pd.DataFrame(state["forecast"]), state["alerts"])
-    return {"report": report, "report_date": today}
+    return {"report": report, "report_date": today, "report_mode": mode}
 
 
 def drift_node(state: WeatherState) -> dict:
@@ -88,6 +91,10 @@ def run_workflow() -> dict:
     try:
         state = weather_workflow.invoke({"previous_state": previous})
         state.pop("previous_state", None)
+        from src.alert_evaluation import evaluate
+        state["alert_evaluation"] = evaluate(DATA_DIR / "forecast_ledger.csv", DATA_DIR / "observations.csv")
+        state["completed_at"] = datetime.now(timezone.utc).isoformat()
+        state["workflow_run_id"] = os.getenv("GITHUB_RUN_ID")
         write_json("agent_state.json", state)
         return state
     except Exception as error:

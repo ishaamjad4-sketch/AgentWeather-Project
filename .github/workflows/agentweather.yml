@@ -35,6 +35,10 @@ jobs:
       LATITUDE: '32.1877'
       LONGITUDE: '74.1945'
       TIMEZONE: Asia/Karachi
+      AGENTWEATHER_POWER_ENABLED: ${{ vars.AGENTWEATHER_POWER_ENABLED || '0' }}
+      AGENTWEATHER_GROQ_ENABLED: ${{ vars.AGENTWEATHER_GROQ_ENABLED || '0' }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_MODEL: ${{ vars.GROQ_MODEL || 'llama-3.3-70b-versatile' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -113,6 +117,10 @@ jobs:
       LATITUDE: ${{ vars.LATITUDE || '32.1877' }}
       LONGITUDE: ${{ vars.LONGITUDE || '74.1945' }}
       TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Karachi' }}
+      AGENTWEATHER_POWER_ENABLED: ${{ vars.AGENTWEATHER_POWER_ENABLED || '0' }}
+      AGENTWEATHER_GROQ_ENABLED: ${{ vars.AGENTWEATHER_GROQ_ENABLED || '0' }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      GROQ_MODEL: ${{ vars.GROQ_MODEL || 'llama-3.3-70b-versatile' }}
       AGENTWEATHER_AUTO_RETRAIN: '0'
       AGENTWEATHER_MANAGED_WRITES: '1'
     steps:

@@ -15,7 +15,7 @@ def explain(run_dir: Path) -> pd.DataFrame:
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
     rows = []
     for metric, info in manifest["metrics"].items():
-        if info["model"] == "naive_24h":
+        if info["model"] in {"naive_24h", "sarimax"}:
             continue
         pipeline = joblib.load(run_dir / f"{metric}.joblib")
         estimator = pipeline.named_steps["model"]

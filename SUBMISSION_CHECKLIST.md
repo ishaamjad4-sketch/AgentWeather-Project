@@ -126,3 +126,13 @@ Evaluation tables and limitations are documented in
 - [ ] Observe genuine drift-triggered cloud training when drift crosses the
   threshold outside the cooldown. Independently labelled alert outcomes
   remain unavailable for measuring real-world precision or recall.
+
+## Review follow-up
+
+- [x] Implement optional language generation for alerts and reports with call logging and local fallback.
+- [x] Add seasonal SARIMAX to daily candidate selection and SHAP exports for selected linear and forest models.
+- [x] Add causal rate features, optional NASA POWER inputs and a standalone humidity rule.
+- [x] Add matched provider-based alert quality assessment to workflow state and dashboard.
+- [ ] Verify a live language-generation run with a configured provider key.
+- [ ] Verify the updated daily training and dashboard in the deployed cloud environment.
+- [ ] Review independent hazard outcomes when labels become available.

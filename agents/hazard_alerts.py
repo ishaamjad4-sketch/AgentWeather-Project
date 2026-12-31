@@ -1,13 +1,17 @@
 """Generate transparent project alerts from hourly forecasts."""
 
+import json
+
 import pandas as pd
+
+from src.report_language import generate_text
 
 
 def _direction(degrees: float) -> str:
     return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][int((degrees + 22.5) % 360 // 45)]
 
 
-def build_alerts(forecast: pd.DataFrame) -> list[dict]:
+def build_alerts(forecast: pd.DataFrame, *, generate_commentary: bool = True) -> list[dict]:
     alerts = []
 
     def add(code: str, row: pd.Series, message: str, public: str, sensitive: str, workers: str) -> None:
@@ -52,6 +56,15 @@ def build_alerts(forecast: pd.DataFrame) -> list[dict]:
                 "Dress warmly and watch for icy surfaces.", "Keep warm and limit prolonged cold exposure.",
                 "Plan warm breaks and check surfaces for ice.")
 
+    humidity = forecast.dropna(subset=["humidity_pct"])
+    if not humidity.empty:
+        row = humidity.loc[humidity["humidity_pct"].idxmax()]
+        if row["humidity_pct"] >= 90:
+            add("humidity", row, f"Relative humidity may reach {row['humidity_pct']:.0f}%.",
+                "Expect humid conditions and allow for slower drying.",
+                "Consider a comfortable indoor environment if humidity causes discomfort.",
+                "Plan breaks and monitor local conditions during humid periods.")
+
     rain = forecast.dropna(subset=["precipitation_mm", "rain_probability"])
     if not rain.empty:
         row = rain.loc[rain["precipitation_mm"].idxmax()]
@@ -71,4 +84,13 @@ def build_alerts(forecast: pd.DataFrame) -> list[dict]:
             add("wind", row, f"Wind may reach {row['wind_speed_ms']:.1f} m/s from {_direction(row['wind_direction_deg'])}.",
                 "Secure loose outdoor items and check local advisories.", "Take care around exposed areas and loose objects.",
                 "Review work at height and secure outdoor equipment.")
+    # Rules determine alerts. Generated commentary never changes thresholds or advice.
+    if alerts and generate_commentary:
+        prompt = ("Summarize the following rule-based weather alerts in one short sentence. "
+                  "Use only the supplied facts. Do not add warnings or recommendations.\n"
+                  + json.dumps([{ "code": a["code"], "message": a["message"]} for a in alerts], ensure_ascii=False))
+        commentary = generate_text("hazard_alerts", prompt)
+        if commentary:
+            for alert in alerts:
+                alert["workflow_commentary"] = commentary
     return alerts

@@ -244,6 +244,9 @@ def refresh_history() -> None:
     air["timestamp"] = pd.to_datetime(air["timestamp"])
     air = pd.concat([old_air, air], ignore_index=True).drop_duplicates("timestamp", keep="last")
     frame = build_training_frame(weather, air)
+    from src.power_features import enabled, augment
+    if enabled():
+        frame = augment(frame, existing=old)
     frame.to_csv(path, index=False)
 
 

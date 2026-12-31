@@ -6,7 +6,7 @@ AgentWeather produces a 24-hour outlook for Gujranwala, Pakistan. It covers temp
 
 ## Data and preparation
 
-Open-Meteo provides weather and air-quality data. The historical weather archive and CAMS global air series are gridded, modelled estimates. They may differ from local station observations. Timestamps are aligned in Asia/Karachi and resampled to hourly intervals. Missing-value flags retain provenance. The feature pipeline uses limited forward filling and training-time median imputation for model inputs. Missing target values are excluded from scoring. Calendar features, 24-hour lags and rolling means describe recent conditions. Targets are shifted forward by 24 hours.
+Open-Meteo provides weather and air-quality data. The historical weather archive and CAMS global air series are gridded, modelled estimates. They may differ from local station observations. Timestamps are aligned in Asia/Karachi and resampled to hourly intervals. Missing-value flags retain provenance. The feature pipeline uses limited forward filling and training-time median imputation for model inputs. Missing target values are excluded from scoring. Calendar features, 24-hour lags, rolling means and causal one- and three-hour changes describe recent conditions. Optional lagged NASA POWER inputs provide a secondary weather source. Targets are shifted forward by 24 hours.
 
 The backfilled evaluation dataset spans 1 August 2022 to 9 December 2026, with 38,208 hourly rows. AQI has 38,107 valid hours and UV has 38,131. The backfill overlap agreed with the existing provider series for 2,064 hours per metric. This is a consistency check and does not establish independent accuracy.
 
@@ -29,15 +29,15 @@ The project compares a 24-hour seasonal naive baseline, Ridge, SARIMAX and LSTM 
 | Wind speed | Ridge | 0.9733 m/s |
 | Wind direction | Ridge | 68.0632° |
 
-The active dashboard bundle uses a separate hourly selection procedure with Ridge, random forests and seasonal naive candidates. The research comparisons do not automatically replace it. The final block was previously examined during experimentation. A new prospective period is needed for an independent assessment. The residual AQI LSTM uses additional features and remains a candidate.
+The hourly trainer compares Ridge, random forests, seasonal SARIMAX and a seasonal naive baseline. The bundled dashboard snapshot may predate these changes. The research comparisons do not automatically replace it. The final block was previously examined during experimentation. A new prospective period is needed for an independent assessment. The residual AQI LSTM uses additional features and remains a candidate.
 
 ## Explainability
 
-The dashboard shows saved feature importance for the active model when available. Importance describes how a model uses inputs and does not establish causality. Compare importance within a metric and model. The saved explanations may refer to a different run than the research evaluation.
+New training runs export SHAP contributions for selected linear and forest models. The dashboard shows aggregate and individual contributions when available, with saved feature importance as a fallback. Importance describes how a model uses inputs and does not establish causality. Compare importance within a metric and model. The saved explanations may refer to a different run than the research evaluation.
 
 ## Agents and monitoring
 
-The forecast agent generates the hourly outlook. Fixed alert rules cover heat, cold, rain, wind, AQI and UV and provide guidance for the public, sensitive groups and outdoor workers. The report agent produces a daily summary and refreshes it after a new alert. The default report uses a deterministic local template. Call logs record status and latency. Drift monitoring compares feature distributions and matured forecast errors against validation scores. Insufficient data produces an unscored check. Retraining requests are processed by the cloud pipeline when enabled.
+The forecast agent generates the hourly outlook. Fixed alert rules cover heat, cold, humidity, rain, wind, AQI and UV and provide guidance for the public, sensitive groups and outdoor workers. The report agent produces a daily summary and refreshes it after a new alert. The default report uses a deterministic local template. Optional Groq generation supplies alert commentary and report text when enabled. Calls record prompt, response, latency and status. Call logs record status and latency. Drift monitoring compares feature distributions and matured forecast errors against validation scores. Insufficient data produces an unscored check. Retraining requests are processed by the cloud pipeline when enabled.
 
 The archived 21 December workflow generated an AQI alert with guidance for all three audiences. This demonstrates rule execution on a saved forecast. Real-world alert precision and recall require independently verified hazard outcomes. No such outcome labels were available in the archived snapshot. Model drift checks with zero matched observations cannot establish model stability. The published prospective AQI summary dated 27 December recorded 48 forecast rows and zero matched rows, so it cannot yet establish prospective accuracy.
 
@@ -53,3 +53,7 @@ The local source changes were syntax-checked. Live API execution, Hopsworks, sch
 - Include successful workflow run links and cloud feature-store and model-registry evidence.
 - Record actual alert outcomes and matched forecast errors before reporting alert quality or model drift performance.
 - Export the latest prospective AQI snapshot after sufficient scored origin days accumulate.
+
+## Verification scope
+
+New functionality is covered by offline tests. Live Groq calls require a configured key. Alert quality is scored against matched provider values, which cannot establish independent hazard accuracy. Existing saved evaluation tables describe earlier model runs.

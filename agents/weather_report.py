@@ -1,5 +1,6 @@
 """Write a daily weather report from a local template."""
 
+import json
 import math
 from datetime import datetime, timezone
 
@@ -7,6 +8,7 @@ import pandas as pd
 
 from src.config import CITY
 from src.monitoring import append_log
+from src.report_language import generate_text
 
 
 def _summary(forecast: pd.DataFrame, alerts: list[dict]) -> dict:
@@ -47,7 +49,14 @@ def _fallback(summary: dict) -> str:
 
 
 def write_report(forecast: pd.DataFrame, alerts: list[dict]) -> str:
-    report = _fallback(_summary(forecast, alerts))
+    summary = _summary(forecast, alerts)
+    report = _fallback(summary)
+    prompt = ("Write a concise factual weather outlook using only this forecast. "
+              "State uncertainty and include listed alerts. Do not invent observations, "
+              "official warnings or measurements.\n" + json.dumps(summary, ensure_ascii=False))
+    generated = generate_text("weather_report", prompt)
+    if generated:
+        return generated
     append_log("agent_calls.jsonl", {
         "time": datetime.now(timezone.utc).isoformat(), "agent": "weather_report",
         "model": "local_template", "prompt": None, "response": report,

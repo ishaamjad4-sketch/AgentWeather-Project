@@ -122,18 +122,37 @@ def prospective_view(data_dir):
 
 
 def explanation_view(data_dir):
-    path = data_dir / 'dashboard_evidence' / 'feature_importance.csv'
-    source = 'Saved hourly model snapshot'
-    pointer = data_dir / 'hourly_models' / 'current.json'
-    if pointer.is_file():
+    registry = data_dir / "hourly_models"
+    bundled = Path(__file__).resolve().parent / "model_registry"
+    path = data_dir / "dashboard_evidence" / "feature_importance.csv"
+    source = "Saved hourly model snapshot"
+    for root, label in [(bundled, "Bundled model"), (registry, "Active hourly model")]:
+        pointer = root / "current.json"
+        if not pointer.is_file():
+            continue
         try:
-            run_id = json.loads(pointer.read_text(encoding='utf-8'))['run_id']
-            active = pointer.parent / 'runs' / run_id / 'feature_importance.csv'
-            if active.is_file():
-                path = active
-                source = 'Active hourly model'
+            run_id = json.loads(pointer.read_text(encoding="utf-8"))["run_id"]
+            run = root / "runs" / run_id
+            importance_path = run / "feature_importance.csv"
+            if importance_path.is_file() or (run / "shap_values.csv").is_file():
+                path, source = importance_path, label
         except (ValueError, KeyError):
-            pass
+            continue
+    if source != "Saved hourly model snapshot":
+        shap_path = path.parent / "shap_values.csv"
+        shap_values = read_csv(shap_path)
+        if not shap_values.empty:
+            metric = st.selectbox("SHAP metric", list(shap_values["metric"].unique()),
+                                  format_func=lambda m: METRIC_LABELS.get(m, m), key="shap_metric")
+            subset = shap_values[shap_values["metric"].eq(metric)].copy()
+            st.caption("SHAP contributions for sampled first-hour forecasts · " + str(subset.iloc[0]["scale"]))
+            ranking = subset.assign(magnitude=subset["shap_value"].abs()).groupby("feature")["magnitude"].mean().nlargest(12)
+            st.bar_chart(ranking, alt="Mean absolute SHAP contribution")
+            sample = st.selectbox("Forecast sample", list(subset["sample"].unique()), key="shap_sample")
+            local = subset[subset["sample"].eq(sample)].set_index("feature")["shap_value"]
+            local = local.loc[local.abs().nlargest(12).index]
+            st.bar_chart(local, alt="Signed SHAP contributions for one forecast")
+            return
     importance = read_csv(path)
     if importance.empty:
         st.info('Feature-importance evidence is not available yet.')

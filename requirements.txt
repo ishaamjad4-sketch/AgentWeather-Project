@@ -9,3 +9,4 @@ streamlit
 python-dotenv
 joblib
 langgraph
+shap>=0.48

@@ -11,6 +11,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+import requests
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression, Ridge
@@ -26,6 +27,7 @@ from src.historical_backfill import (
     _hourly_frame,
     _request_json,
     build_training_frame,
+    add_rate_features,
 )
 
 
@@ -156,6 +158,10 @@ def _predict(model, metric: str, features: pd.DataFrame) -> np.ndarray:
 
 def train_hourly(data_path: Path, registry: Path) -> Path:
     frame = pd.read_csv(data_path, parse_dates=["timestamp"]).sort_values("timestamp").reset_index(drop=True)
+    frame = add_rate_features(frame)
+    from src.power_features import enabled, COLUMNS
+    if not enabled():
+        frame = frame.drop(columns=COLUMNS, errors="ignore")
     features = _base_features(frame)
     previous_dir, previous_metrics = None, {}
     pointer_path = registry / "current.json"
@@ -211,6 +217,25 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
             ]
             fit_target = _encode_direction(y_train) if metric == "wind_direction_deg" else y_train
 
+        if metric != "wind_direction_deg":
+            from src.sarimax_candidate import fit_seasonal
+            try:
+                seasonal = fit_seasonal(observed.loc[frame["timestamp"] < cutoff - pd.Timedelta(hours=24)])
+                seasonal_prediction = _bound(metric, seasonal.predict(baseline))
+                seasonal_scores = _scores(metric, y_val, seasonal_prediction)
+                score_rows.append({"metric": metric, "model": "sarimax", "lead_hours": "all", **seasonal_scores})
+                for lead in range(1, 25):
+                    mask = leads == lead
+                    if mask.any():
+                        score_rows.append({"metric": metric, "model": "sarimax", "lead_hours": lead,
+                                           **_scores(metric, y_val[mask], seasonal_prediction[mask])})
+                if seasonal_scores[score_key] < best_score:
+                    best_score = seasonal_scores[score_key]
+                    selected.update({"model": "sarimax", "scores": seasonal_scores})
+                    joblib.dump(seasonal, run_dir / f"{metric}.joblib")
+            except (ValueError, ArithmeticError, np.linalg.LinAlgError) as error:
+                print(f"SARIMAX skipped for {metric}: {type(error).__name__}", flush=True)
+
         print(f"Training hourly forecasts for {metric}...", flush=True)
         for name, model in candidates:
             model.fit(x_train, fit_target)
@@ -234,6 +259,9 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
             previous = previous_metrics[metric]
             if previous["model"] == "naive_24h":
                 prior_prediction = baseline
+            elif previous["model"] == "sarimax":
+                prior_model = joblib.load(previous_dir / f"{metric}.joblib")
+                prior_prediction = _bound(metric, prior_model.predict(baseline))
             else:
                 prior_model = joblib.load(previous_dir / f"{metric}.joblib")
                 prior_prediction = _predict(prior_model, metric, x_val_all[previous["features"]])
@@ -247,6 +275,11 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
     from src.explain_models import explain
 
     explain(run_dir)
+    try:
+        from src.explain_shap import export_shap
+        export_shap(run_dir, frame)
+    except (ImportError, ValueError, RuntimeError, TypeError, AttributeError) as error:
+        print(f"SHAP export unavailable: {type(error).__name__}", flush=True)
     registry.mkdir(parents=True, exist_ok=True)
     promote = not previous_metrics
     if previous_metrics and len(comparisons) == len(previous_metrics) == len(manifest["metrics"]):
@@ -269,7 +302,15 @@ def fetch_recent_frame() -> pd.DataFrame:
     air = _hourly_frame(_request_json(AIR_URL, {**common, "hourly": ",".join(AIR_VARIABLES)}), AIR_VARIABLES)
     frame = build_training_frame(weather, air)
     now = pd.Timestamp.now(tz=TIMEZONE).floor("h").tz_localize(None)
-    return frame[frame["timestamp"] <= now].reset_index(drop=True)
+    frame = add_rate_features(frame[frame["timestamp"] <= now].reset_index(drop=True))
+    from src.power_features import enabled, augment, COLUMNS
+    if enabled():
+        try:
+            frame = augment(frame)
+        except requests.RequestException:
+            for column in COLUMNS:
+                frame[column] = np.nan
+    return frame
 
 
 def generate_forecast(
@@ -288,12 +329,17 @@ def generate_forecast(
         if info["model"] == "naive_24h":
             history = frame[info["source"]].ffill(limit=3)
             predictions = [history.iloc[-1 - (24 - lead)] for lead in range(1, 25)]
+        elif info["model"] == "sarimax":
+            model = joblib.load(run_dir / f"{metric}.joblib")
+            history = frame[info["source"]].ffill(limit=3)
+            baseline = np.asarray([history.iloc[-1 - (24 - lead)] for lead in range(1, 25)], dtype=float)
+            predictions = model.predict(baseline)
         else:
             model = joblib.load(run_dir / f"{metric}.joblib")
             columns = info["features"]
             base_columns = [column for column in columns if column not in FORECAST_FEATURES]
             inputs = pd.concat([
-                _add_lead_features(frame.iloc[[-1]][base_columns], pd.Series([origin]), lead)
+                _add_lead_features(frame.iloc[[-1]].reindex(columns=base_columns), pd.Series([origin]), lead)
                 for lead in range(1, 25)
             ], ignore_index=True)[columns]
             predictions = _predict(model, metric, inputs)

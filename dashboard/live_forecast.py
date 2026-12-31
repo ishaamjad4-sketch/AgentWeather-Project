@@ -28,12 +28,17 @@ def forecast_from_bundle(registry: Path) -> pd.DataFrame:
         if info["model"] == "naive_24h":
             history = frame[info["source"]].ffill(limit=3)
             predictions = [history.iloc[-1 - (24 - lead)] for lead in range(1, 25)]
+        elif info["model"] == "sarimax":
+            model = joblib.load(run_dir / f"{metric}.joblib")
+            history = frame[info["source"]].ffill(limit=3)
+            baseline = [history.iloc[-1 - (24 - lead)] for lead in range(1, 25)]
+            predictions = model.predict(baseline)
         else:
             model = joblib.load(run_dir / f"{metric}.joblib")
             columns = info["features"]
             base_columns = [column for column in columns if column not in FORECAST_FEATURES]
             inputs = pd.concat([
-                _add_lead_features(frame.iloc[[-1]][base_columns], pd.Series([origin]), lead)
+                _add_lead_features(frame.iloc[[-1]].reindex(columns=base_columns), pd.Series([origin]), lead)
                 for lead in range(1, 25)
             ], ignore_index=True)[columns]
             predictions = _predict(model, metric, inputs)

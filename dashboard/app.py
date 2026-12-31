@@ -47,7 +47,10 @@ def refresh_cloud_analytics():
 @st.cache_data(ttl=900, max_entries=1)
 def live_project_forecast():
     from dashboard.live_forecast import forecast_from_bundle
-    return forecast_from_bundle(BASE_DIR / "dashboard" / "model_registry")
+    registry = DATA_DIR / "hourly_models"
+    if not (registry / "current.json").is_file():
+        registry = BASE_DIR / "dashboard" / "model_registry"
+    return forecast_from_bundle(registry)
 
 
 def workflow_history():
@@ -59,7 +62,10 @@ def workflow_history():
         return
     state = json.loads(path.read_text(encoding="utf-8"))
     st.subheader("Previous workflow")
-    st.caption(f"Run timestamp · {state.get('issued_at', 'Unknown')}")
+    st.caption(f"Workflow completed · {state.get('completed_at', 'Not recorded')}")
+    st.caption(f"Forecast origin · {state.get('issued_at', 'Unknown')}")
+    if state.get("workflow_run_id"):
+        st.caption(f"GitHub Actions run {state['workflow_run_id']}")
     if "dashboard_evidence" in path.parts:
         st.caption("Archived workflow snapshot")
     st.markdown(state.get("report", "Report unavailable."))
@@ -70,8 +76,18 @@ def workflow_history():
     for alert in alerts:
         with st.expander(f"{alert.get('code', 'alert').replace('_', ' ').title()} · {alert.get('valid_time', 'Unknown time')}"):
             st.write(alert.get("message", ""))
+            if alert.get("workflow_commentary"):
+                st.caption("Generated summary of all alerts")
+                st.write(alert["workflow_commentary"])
             for audience, advice in alert.get("audiences", {}).items():
                 st.write(f"**{audience.title()}** · {advice}")
+    st.subheader("Alert quality")
+    quality = pd.DataFrame(state.get("alert_evaluation", []))
+    if quality.empty:
+        st.caption("No matched forecast and provider observations available for assessment.")
+    else:
+        st.caption("Hourly rule agreement with provider values. Independent hazard outcomes are needed to assess real-world alert quality.")
+        st.dataframe(quality, hide_index=True, width="stretch")
     st.subheader("Drift monitoring")
     events = pd.DataFrame(state.get("drift", {}).get("events", []))
     if events.empty:
@@ -85,7 +101,7 @@ def workflow_history():
         c.metric("Model checks", int(events["type"].eq("model").sum()) if "type" in events else 0)
         st.caption("An empty score means there was insufficient data for that check.")
         st.dataframe(events, hide_index=True, width="stretch", alt="Drift events from the previous workflow")
-    for label, filename in [("Failed calls", "failure_log.jsonl"), ("LLM call activity", "agent_calls.jsonl")]:
+    for label, filename in [("Failed calls", "failure_log.jsonl"), ("Agent call activity", "agent_calls.jsonl")]:
         log_path = DATA_DIR / filename
         if log_path.exists() and log_path.stat().st_size:
             with st.expander(label):
@@ -199,7 +215,7 @@ with prospective:
     st.subheader("Prospective AQI evaluation")
     prospective_view(DATA_DIR)
 with explanations:
-    st.subheader("Feature importance")
+    st.subheader("Model explanations")
     explanation_view(DATA_DIR)
 with history:
     workflow_history()

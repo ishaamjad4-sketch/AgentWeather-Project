@@ -7,8 +7,8 @@ See [Project report](PROJECT_REPORT.md) for evaluation findings, agent limitatio
 ## What is implemented
 
 - Hourly forecasts for temperature, humidity, precipitation, rain probability, US AQI, UV, wind speed and wind direction for the next 24 hours.
-- A 24-hour seasonal naive baseline, Ridge and Random Forest regressors, and logistic and Random Forest rain classifiers. The hourly trainer selects models using chronological validation and records scores by lead hour.
-- A separate SARIMAX and fixed-horizon comparison script. An optional PyTorch LSTM candidate can run on CPU or CUDA.
+- A 24-hour seasonal naive baseline, Ridge, Random Forest and seasonal SARIMAX candidates, and logistic and Random Forest rain classifiers. The hourly trainer selects models using chronological validation and records scores by lead hour.
+- A separate fixed-horizon comparison script. An optional PyTorch LSTM candidate can run on CPU or CUDA.
 - Forecast, alert, report and drift nodes. Alerts are project heuristics and should not be treated as official warnings.
 - Local model versions, forecast and observation records, drift checks, logs, feature importance and dashboard exploration.
 - Optional Hopsworks storage and model registry integration, and scheduled GitHub Actions workflows.
@@ -44,6 +44,56 @@ python -m src.hourly_models forecast
 ~~~
 
 The fixed-horizon comparison is available through `python -m src.train_models`. The hourly trainer retains a candidate run and only promotes it over an existing run when the comparable validation score improves. Model comparisons use a shared chronological validation period within a run. Check the per-metric and per-lead scores before relying on a forecast.
+
+## Reporting, explanations and secondary data
+
+The four LangGraph nodes run forecast, alert, report and drift processing.
+Alert thresholds remain deterministic. Optional Groq generation supplies
+commentary for triggered alerts and a daily weather briefing. The local
+template is used when generation is disabled or fails.
+
+To enable generation locally, set `AGENTWEATHER_GROQ_ENABLED=1` and
+`GROQ_API_KEY` in your untracked environment. Optionally set `GROQ_MODEL`.
+For GitHub Actions, set the same enable flag and model as repository variables
+and `GROQ_API_KEY` as a repository secret. Calls send forecast summaries to
+Groq. Prompts, responses, latency and status are recorded in the agent log.
+Check the log after a run to confirm successful calls.
+
+The daily trainer evaluates seasonal SARIMAX on the same held-out rows as
+the other candidates. Direction uses circular models and excludes the
+seasonal SARIMAX candidate. Rate-of-change features use past one- and
+three-hour differences, with circular differences for wind direction.
+
+Training exports SHAP contributions for selected Ridge, logistic and forest
+models into the run directory. The Explanations tab shows aggregate and
+individual contributions when available. A seasonal or naive selection has
+no SHAP plot. Logistic contributions use log odds and wind explanations use
+the sine component. To regenerate an export, run
+
+~~~powershell
+python -m src.explain_shap --run-dir data/hourly_models/runs/RUN_ID --data data/training_features.csv
+~~~
+
+The optional NASA POWER feed adds seven-day-lagged temperature, humidity,
+precipitation and wind inputs. Set `AGENTWEATHER_POWER_ENABLED=1` for both
+training and inference. Backfilling the full historical range makes multiple
+public API requests and may take time. For an existing local history, run
+
+~~~powershell
+python -m src.power_features --data data/training_features.csv
+python -m src.hourly_models train
+~~~
+
+The cloud daily refresh also augments history when enabled. Check the
+Hopsworks feature-group schema before enabling new columns on an existing
+deployment. If POWER is unavailable during inference, missing secondary
+features are imputed. Source data are gridded estimates and may differ from
+local observations. See [NASA POWER hourly API](https://power.larc.nasa.gov/docs/services/api/temporal/hourly/).
+
+Hourly alert evaluation compares rule triggers against matched provider
+values and reports confusion counts, precision, recall and F1 where defined.
+It appears in Agent activity after a workflow run. Independent hazard labels
+are needed to establish real-world alert quality.
 
 ## Optional GPU experiment
 

@@ -99,6 +99,24 @@ def fetch_recent_air_history() -> pd.DataFrame:
     return _hourly_frame(payload, AIR_VARIABLES)
 
 
+def add_rate_features(frame: pd.DataFrame) -> pd.DataFrame:
+    """Add causal hourly changes. Direction differences wrap at north."""
+    frame = frame.copy()
+    for column in [*WEATHER_VARIABLES, *AIR_VARIABLES]:
+        if column not in frame:
+            continue
+        values = pd.to_numeric(frame[column], errors="coerce")
+        flag = f"{column}_was_missing"
+        if flag in frame:
+            values = values.mask(frame[flag].astype(str).str.lower().isin(["true", "1", "1.0"]))
+        for hours in (1, 3):
+            delta = values.diff(hours)
+            if column == "wind_direction_10m":
+                delta = (delta + 180) % 360 - 180
+            frame[f"{column}_change_per_hour_{hours}h"] = delta / hours
+    return frame
+
+
 def build_training_frame(weather: pd.DataFrame, air: pd.DataFrame) -> pd.DataFrame:
     """Align sources by local timestamp and create 24-hour-ahead labels."""
     frame = weather.merge(air, on="timestamp", how="left", validate="one_to_one")
@@ -155,6 +173,9 @@ def backfill(start: date, end: date, output: Path) -> pd.DataFrame:
     weather = fetch_weather_history(start, end)
     air = fetch_recent_air_history()
     result = build_training_frame(weather, air)
+    from src.power_features import enabled, augment
+    if enabled():
+        result = augment(result)
     output.parent.mkdir(parents=True, exist_ok=True)
     result.to_csv(output, index=False)
     print(f"Saved {len(result):,} hourly rows to {output}")
