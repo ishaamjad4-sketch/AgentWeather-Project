@@ -19,6 +19,7 @@ on:
           - verify-report
           - verify-openai
           - verify-llm
+          - verify-cloud-evidence
 
 concurrency:
   group: agentweather-cloud
@@ -160,7 +161,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'bootstrap' }}
         run: python -m src.cloud_runner bootstrap
       - name: Restore cloud state
-        if: ${{ github.event_name == 'schedule' || (inputs.mode != 'bootstrap' && inputs.mode != 'verify' && inputs.mode != 'verify-openai' && inputs.mode != 'verify-llm') }}
+        if: ${{ github.event_name == 'schedule' || (inputs.mode != 'bootstrap' && inputs.mode != 'verify' && inputs.mode != 'verify-openai' && inputs.mode != 'verify-llm' && inputs.mode != 'verify-cloud-evidence') }}
         run: python -m src.cloud_runner restore
       - name: Generate hourly forecast and run agents
         if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
@@ -186,6 +187,9 @@ jobs:
       - name: Verify live OpenAI response
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-openai' }}
         run: python -m src.verify_openai
+      - name: Inspect cloud drift provenance
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-cloud-evidence' }}
+        run: python -m src.verify_cloud_evidence
       - name: Upload agent logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4

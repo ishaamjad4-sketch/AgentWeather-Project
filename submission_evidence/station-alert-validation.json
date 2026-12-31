@@ -1,0 +1,47 @@
+{
+  "station": "Sialkot City 416000",
+  "source": "https://www.ncei.noaa.gov/pub/data/noaa/2025/416000-99999-2025.gz",
+  "scope": "Historical provider reanalysis versus nearby station; not forecast accuracy. No AQI or UV labels.",
+  "rules": [
+    {
+      "rule": "heat",
+      "matched_hours": 5253,
+      "tp": 613,
+      "fp": 192,
+      "fn": 456,
+      "tn": 3992,
+      "precision": 0.7614906832298136,
+      "recall": 0.5734331150608045
+    },
+    {
+      "rule": "cold",
+      "matched_hours": 5256,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 5256,
+      "precision": null,
+      "recall": null
+    },
+    {
+      "rule": "humidity",
+      "matched_hours": 5253,
+      "tp": 366,
+      "fp": 308,
+      "fn": 391,
+      "tn": 4188,
+      "precision": 0.543026706231454,
+      "recall": 0.48348745046235136
+    },
+    {
+      "rule": "wind",
+      "matched_hours": 5279,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 5279,
+      "precision": null,
+      "recall": null
+    }
+  ]
+}

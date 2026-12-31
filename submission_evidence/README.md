@@ -77,3 +77,23 @@ completed successfully. The `verify-report` workflow mode checks a fresh
 local report without external credentials.
 [Run 68](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52961952677)
 completed the cloud restore and local report verification successfully.
+
+## Independent station comparison
+
+[Station comparison](station-alert-validation.json) compares 2025 historical
+provider values with NOAA Sialkot City observations. The station is near
+Gujranwala and differs in location. Heat and humidity rule agreement can
+be measured on matched hours. Cold and wind have no positive events in this
+sample, so precision and recall are undefined. This retrospective comparison
+does not measure issued forecast accuracy or validate AQI and UV alerts.
+
+Reproduce with `python -m src.validate_station_alerts --history
+data/air_backfill/training_features_air_backfill.csv`.
+The [NOAA archive](https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database)
+contains station observations. Future forecast validation needs timestamped
+issued forecasts matched to independent observations for the target location.
+
+Use **AgentWeather pipeline → verify-cloud-evidence** to inspect stored
+completed training records with drift trigger provenance. A zero count
+leaves genuine drift-triggered training unconfirmed. The check only reads
+cloud records.
