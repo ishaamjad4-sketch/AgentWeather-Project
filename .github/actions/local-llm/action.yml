@@ -1,0 +1,26 @@
+name: Prepare local language model
+description: Install CPU inference and download a public Qwen model
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    - uses: actions/cache@v4
+      with:
+        path: .local-llm
+        key: local-llm-qwen25-05b-v1-${{ runner.os }}
+    - shell: bash
+      run: |
+        set -e
+        mkdir -p .local-llm
+        if [ ! -x .local-llm/venv/bin/python ]; then
+          python -m venv .local-llm/venv
+          .local-llm/venv/bin/pip install --only-binary=:all: llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+        fi
+        if [ ! -s .local-llm/model.gguf ]; then
+          curl --fail --location --retry 3 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf' -o .local-llm/model.tmp
+          mv .local-llm/model.tmp .local-llm/model.gguf
+        fi
+        echo "LOCAL_LLM_PYTHON=$PWD/.local-llm/venv/bin/python" >> "$GITHUB_ENV"
+        echo "LOCAL_LLM_MODEL=$PWD/.local-llm/model.gguf" >> "$GITHUB_ENV"

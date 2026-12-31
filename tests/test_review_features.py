@@ -106,3 +106,12 @@ class ReviewFeatureTests(unittest.TestCase):
         request.side_effect = [requests.Timeout(), "Weather summary"]
         self.assertEqual(generate_text("report", "forecast"), "Weather summary")
         self.assertEqual([call.args[0] for call in request.call_args_list], ["gemini", "kimi"])
+
+    @patch.dict(os.environ, {"GEMINI_API_KEY": "", "KIMI_API_KEY": "", "OPENAI_API_KEY": "",
+                             "AGENTWEATHER_LLM_ENABLED": "1", "LOCAL_LLM_PYTHON": "python",
+                             "LOCAL_LLM_MODEL": "model.gguf"})
+    @patch("src.report_language.append_log")
+    @patch("src.report_language._local_request", return_value="Local model response")
+    def test_local_model_fallback(self, request, log):
+        self.assertEqual(generate_text("report", "forecast"), "Local model response")
+        self.assertEqual(log.call_args.args[1]["provider"], "local_llama_cpp")

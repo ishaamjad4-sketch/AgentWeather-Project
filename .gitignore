@@ -227,3 +227,5 @@ __marimo__/
 data/*
 !data/sample_forecast.csv
 !data/.gitkeep
+
+.local-llm/

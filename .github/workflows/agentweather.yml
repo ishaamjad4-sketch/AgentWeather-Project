@@ -48,6 +48,9 @@ jobs:
       OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4o-mini' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare local LLM fallback
+        continue-on-error: true
+        uses: ./.github/actions/local-llm
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -143,6 +146,9 @@ jobs:
       AGENTWEATHER_MANAGED_WRITES: '1'
     steps:
       - uses: actions/checkout@v7
+      - name: Prepare local LLM fallback
+        continue-on-error: true
+        uses: ./.github/actions/local-llm
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'

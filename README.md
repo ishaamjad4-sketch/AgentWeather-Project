@@ -59,8 +59,12 @@ Provider models can be configured with `GEMINI_MODEL`, `KIMI_MODEL` and
 `OPENAI_MODEL`. For GitHub Actions, add the corresponding repository secrets
 and run **AgentWeather pipeline → verify-llm**. The agent log records the
 provider, prompt, response, latency and status for each attempted call.
-Forecast summaries are sent to the configured providers. Local templates
-remain available when all attempts fail.
+Forecast summaries are sent to the configured providers. GitHub Actions also
+prepares a CPU-based Qwen 2.5 0.5B model with llama.cpp as a local fallback.
+It downloads a public model and caches the runtime and weights. Local
+inference needs no API key. Templates remain available if all attempts fail.
+For local development, set LOCAL_LLM_PYTHON to a Python environment with
+llama-cpp-python installed and LOCAL_LLM_MODEL to a compatible GGUF file.
 
 The daily trainer evaluates seasonal SARIMAX on the same held-out rows as
 the other candidates. Direction uses circular models and excludes the

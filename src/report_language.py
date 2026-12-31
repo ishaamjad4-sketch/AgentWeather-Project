@@ -1,5 +1,8 @@
 """Generate weather text with configured providers and a local fallback."""
 import os
+import json
+import subprocess
+from pathlib import Path
 import time
 from datetime import datetime, timezone
 
@@ -24,6 +27,15 @@ def _request(provider, key, model, prompt):
               "temperature": 0.2, "max_tokens": 350}, timeout=30)
     response.raise_for_status()
     return response.json()["choices"][0]["message"]["content"].strip()
+
+
+def _local_request(prompt):
+    python = os.environ["LOCAL_LLM_PYTHON"]
+    model = os.environ["LOCAL_LLM_MODEL"]
+    worker = Path(__file__).with_name("local_llm_worker.py")
+    result = subprocess.run([python, str(worker), model], input=json.dumps({"prompt": prompt}),
+                            text=True, capture_output=True, timeout=180, check=True)
+    return json.loads(result.stdout)["text"].strip()
 
 
 def generate_text(agent: str, prompt: str, *, only: str | None = None) -> str | None:
@@ -55,6 +67,24 @@ def generate_text(agent: str, prompt: str, *, only: str | None = None) -> str | 
             record["error"] = f"HTTP {status}" if status else type(error).__name__
             append_log("failure_log.jsonl", {"time": record["time"], "agent": agent,
                                              "provider": provider, "error": record["error"]})
+        finally:
+            record["latency_ms"] = round((time.perf_counter() - start) * 1000, 1)
+            append_log("agent_calls.jsonl", record)
+    if os.getenv("LOCAL_LLM_PYTHON") and os.getenv("LOCAL_LLM_MODEL"):
+        record = {"time": datetime.now(timezone.utc).isoformat(), "agent": agent,
+                  "provider": "local_llama_cpp", "model": "qwen2.5-0.5b-instruct",
+                  "prompt": prompt, "response": None, "status": "failed"}
+        start = time.perf_counter()
+        try:
+            content = _local_request(prompt)
+            if not content:
+                raise ValueError("Empty response")
+            record.update(response=content, status="success")
+            return content
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            record["error"] = type(error).__name__
+            append_log("failure_log.jsonl", {"time": record["time"], "agent": agent,
+                                             "provider": "local_llama_cpp", "error": record["error"]})
         finally:
             record["latency_ms"] = round((time.perf_counter() - start) * 1000, 1)
             append_log("agent_calls.jsonl", record)
