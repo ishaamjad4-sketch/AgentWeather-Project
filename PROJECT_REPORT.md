@@ -12,22 +12,22 @@ The backfilled evaluation dataset spans 1 August 2022 to 9 December 2026, with 3
 
 ## Exploration
 
-The saved EDA summary shows temperature from 2.0 to 45.5 °C and humidity from 7 to 100%. At least 95% of hourly precipitation values are at or below 0.2 mm. AQI has a median of 150 and a 95th percentile of 227. UV has a median of zero and a 95th percentile of 6.1. Wind speed has a median of 1.83 m/s. Wind direction is circular, so arithmetic means and percentiles need careful interpretation. See data/eda_backfilled for coverage, hourly and monthly summaries and plots.
+The saved EDA summary shows temperature from 2.0 to 45.5 Â°C and humidity from 7 to 100%. At least 95% of hourly precipitation values are at or below 0.2 mm. AQI has a median of 150 and a 95th percentile of 227. UV has a median of zero and a 95th percentile of 6.1. Wind speed has a median of 1.83 m/s. Wind direction is circular, so arithmetic means and percentiles need careful interpretation. See data/eda_backfilled for coverage, hourly and monthly summaries and plots.
 
 ## Modelling and evaluation
 
-The project compares a 24-hour seasonal naive baseline, Ridge, SARIMAX and LSTM using time-ordered evaluation blocks. Each daily origin covers 24 hours. Wind errors use angular distance. Rain probability is evaluated with Brier score. Other metrics use RMSE, MAE and R². The table gives mean validation scores from the three backfilled folds in data/rolling_evaluation_backfilled/scores.csv.
+The project compares a 24-hour seasonal naive baseline, Ridge, SARIMAX and LSTM using time-ordered evaluation blocks. Each daily origin covers 24 hours. Wind errors use angular distance. Rain probability is evaluated with Brier score. Other metrics use RMSE, MAE and RÂ². The table gives mean validation scores from the three backfilled folds in data/rolling_evaluation_backfilled/scores.csv.
 
 | Metric | Leading model | Mean score |
 |---|---|---:|
-| Temperature | Ridge | 1.8991 °C |
+| Temperature | Ridge | 1.8991 Â°C |
 | Humidity | Ridge | 9.6493 percentage points |
 | Precipitation | SARIMAX | 0.3625 mm |
 | Rain probability | LSTM | 0.0662 Brier |
 | AQI | SARIMAX | 16.9868 AQI |
 | UV | Ridge | 0.3760 |
 | Wind speed | Ridge | 0.9733 m/s |
-| Wind direction | Ridge | 68.0632° |
+| Wind direction | Ridge | 68.0632Â° |
 
 The hourly trainer compares Ridge, random forests, seasonal SARIMAX and a seasonal naive baseline. The bundled dashboard snapshot may predate these changes. The research comparisons do not automatically replace it. The final block was previously examined during experimentation. A new prospective period is needed for an independent assessment. The residual AQI LSTM uses additional features and remains a candidate.
 
@@ -89,3 +89,30 @@ wind direction. The reported differences were zero. These Open-Meteo products
 may share model inputs, so the result establishes consistency only. AQI and
 UV were not included in this weather-endpoint comparison. The prospective
 Open-Meteo forecast benchmark still needs matched matured forecasts.
+
+
+## Protocol v2 holdout results
+
+A local run on the saved historical dataset completed on 31 December 2026.
+The final 20% of origins was reserved for testing. Model selection used the
+middle block, with 24-hour purges. The selected models were refitted after
+scoring. These scores describe the pre-refit models. Historical data had
+been explored previously, so this is a holdout evaluation within the new
+protocol and a prospective evaluation is still needed.
+
+| Metric | Selected model | Test score | 24-hour naive |
+|---|---|---:|---:|
+| temperature_c | naive_24h | 2.1058 RMSE | 2.1058 RMSE |
+| humidity_pct | random_forest | 9.6008 RMSE | 10.5611 RMSE |
+| precipitation_mm | ridge | 0.4624 RMSE | 0.6377 RMSE |
+| rain_probability | random_forest | 0.0822 Brier | 0.1401 Brier |
+| aqi | random_forest | 18.1566 RMSE | 26.0669 RMSE |
+| uv_index | random_forest | 0.5394 RMSE | 0.5915 RMSE |
+| wind_speed_ms | ridge | 0.9703 RMSE | 1.2798 RMSE |
+| wind_direction_deg | random_forest | 70.6691 RMSE | 79.7191 RMSE |
+
+The [full results](submission_evidence/holdout-v2.json) include MAE, R²
+and lead-specific references where applicable. Temperature selected the
+naive baseline. Precipitation and wind direction have weak R² despite
+lower RMSE than the baseline. The local run does not establish that the
+new model has been published to Hopsworks.

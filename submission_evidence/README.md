@@ -93,7 +93,7 @@ The [NOAA archive](https://www.ncei.noaa.gov/products/land-based-station/integra
 contains station observations. Future forecast validation needs timestamped
 issued forecasts matched to independent observations for the target location.
 
-Use **AgentWeather pipeline → verify-cloud-evidence** to inspect stored
+Use **AgentWeather pipeline â†’ verify-cloud-evidence** to inspect stored
 completed training records with drift trigger provenance. A zero count
 leaves genuine drift-triggered training unconfirmed. The check only reads
 cloud records.
@@ -119,3 +119,11 @@ the live weather forecast endpoint and the saved archive. It matched 240
 hours for five weather fields with zero reported difference. This does not
 validate accuracy against independent observations. AQI and UV were not
 included in this weather-only check.
+
+
+### Historical holdout
+
+[Protocol v2 holdout results](holdout-v2.json) contain the local run's
+selected families, final-block scores, naive comparisons and lead-specific
+references. These scores precede deployment refitting and do not establish
+prospective accuracy or cloud publication.
