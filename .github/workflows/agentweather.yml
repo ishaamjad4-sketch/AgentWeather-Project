@@ -17,6 +17,7 @@ on:
           - bootstrap
           - verify
           - verify-report
+          - verify-openai
 
 concurrency:
   group: agentweather-cloud
@@ -69,8 +70,13 @@ jobs:
       - name: Train standalone models
         if: ${{ github.event.schedule == '37 2 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'train') }}
         run: python -m src.standalone_runner train
-      - name: Verify fresh OpenAI weather report
+      - name: Verify local weather report
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-report' }}
+        run: |
+          python -c "from src.standalone_runner import initialize; initialize()"
+          python -m src.verify_local_report
+      - name: Verify fresh OpenAI weather report
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-openai' }}
         run: |
           python -c "from src.standalone_runner import initialize; initialize()"
           python -m src.verify_openai_report
@@ -115,6 +121,7 @@ jobs:
       TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Karachi' }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-5-mini' }}
+      AGENTWEATHER_OPENAI_REPORTS: ${{ vars.AGENTWEATHER_OPENAI_REPORTS || '0' }}
       AGENTWEATHER_AUTO_RETRAIN: '0'
       AGENTWEATHER_MANAGED_WRITES: '1'
     steps:
@@ -144,8 +151,11 @@ jobs:
       - name: Verify cloud registry metadata
         if: ${{ github.event.schedule == '37 2 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'verify') }}
         run: python -m src.cloud_status
-      - name: Verify fresh OpenAI weather report
+      - name: Verify local weather report
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-report' }}
+        run: python -m src.verify_local_report
+      - name: Verify fresh OpenAI weather report
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-openai' }}
         run: python -m src.verify_openai_report
       - name: Upload agent logs
         if: ${{ always() }}

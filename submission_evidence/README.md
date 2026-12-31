@@ -40,6 +40,15 @@ cropped out.
 
 ## Awaiting verification
 
-- A scheduled hourly forecast run after moving the hourly cron to `23 * * * *`.
 - A genuine drift request linked to a completed cloud training run. The
   historical completed record has no trigger provenance.
+
+## Keyless reporting and drift tests
+
+The local regression suite checks the keyless report and a simulated drift
+request through the training handoff. Cloud writes and training are mocked
+in that test. A real cloud drift event remains unverified.
+
+[Scheduled run 66](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52955190397)
+completed successfully. The `verify-report` workflow mode checks a fresh
+local report without OpenAI credits.

@@ -76,8 +76,14 @@ For GitHub Actions, configure the HOPSWORKS_API_KEY secret and HOPSWORKS_PROJECT
 
 For Streamlit deployment, use dashboard/app.py as the entry point and configure the Hopsworks environment values in the hosting service. See [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) for evidence and remaining items.
 
-To verify a fresh OpenAI report, dispatch the AgentWeather pipeline with
-`verify-report`. The job fails if the API cannot generate a report.
+Reports use a local template by default and need no OpenAI key or credits.
+Dispatch the AgentWeather pipeline with `verify-report` to check a fresh
+24-hour local report. The template includes weather, air quality, UV, wind
+direction and alerts. Local report generation is logged as `local_template`.
+
+For optional OpenAI generation, set `AGENTWEATHER_OPENAI_REPORTS=1` and
+configure `OPENAI_API_KEY`. Dispatch `verify-openai` to require a successful
+API response. Normal runs fall back to the local template if the API fails.
 
 ## Data and limitations
 

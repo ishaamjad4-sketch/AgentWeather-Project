@@ -88,8 +88,8 @@ The smoke run uses historical inputs. It does not verify live API ingestion, clo
   cooldown after run 55's training. If it persists after 31 December
   09:44 UTC, the next hourly run will create and consume a drift request
   with trigger provenance — check the drift log and retraining record then.
-- [ ] Verify a successful OpenAI weather report call. See the later
-  OpenAI verification update for the current billing blocker.
+- [x] Keyless local reporting is the default. Optional OpenAI verification
+  remains subject to API billing.
 - [ ] Observe a scheduled hourly forecast run on the fixed HEAD (runs 56
   and 58 verified the same code path but were manually started).
 
@@ -112,16 +112,20 @@ Evaluation tables and limitations are documented in
 - A genuine drift-triggered cloud training run and independently labelled
   alert outcomes remain unverified.
 
-## OpenAI verification
+## Reporting verification
 
 - [x] The forecast and cloud workflow succeeded in
   [run 62](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52944333068).
   The run reported no drift retraining request.
-- [ ] Verify a fresh OpenAI-generated report. The explicit verification in
+- [x] Keyless reporting is covered by automated tests. Use `verify-report`
+  for a fresh forecast and local report check without OpenAI credits.
+- Optional OpenAI verification in
   [run 65](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52945922459)
-  returned HTTP 429 with `credit_balance_exhausted`. Check the OpenAI API
-  organization's billing balance, then rerun the pipeline with
-  `verify-report`. The verification succeeds only after an API response.
+  returned HTTP 429 with `credit_balance_exhausted`. Use `verify-openai`
+  to test the optional integration after resolving API billing.
+- [x] A simulated drift-to-training test checks the request, training handoff
+  and recorded trigger provenance with cloud and training calls mocked.
+  This establishes local behavior only.
 - [ ] Observe genuine drift-triggered cloud training when drift crosses the
   threshold outside the cooldown. Independently labelled alert outcomes
   remain unavailable for measuring real-world precision or recall.

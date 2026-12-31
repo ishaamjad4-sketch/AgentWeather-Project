@@ -25,7 +25,7 @@ class WeatherReportTests(unittest.TestCase):
                 {"type": "output_text", "text": "A mild outlook."}
             ]}
         ]}
-        self.assertEqual(write_report(self.forecast, []), "A mild outlook.")
+        self.assertEqual(write_report(self.forecast, [], require_llm=True), "A mild outlook.")
         self.assertEqual(post.call_args.args[0], "https://api.openai.com/v1/responses")
         self.assertEqual(post.call_args.kwargs["json"]["model"], "test-model")
         self.assertEqual(log.call_args.args[1]["status"], "success")
@@ -34,8 +34,18 @@ class WeatherReportTests(unittest.TestCase):
     @patch("agents.weather_report.append_log")
     @patch("agents.weather_report.requests.post", side_effect=requests.Timeout)
     def test_timeout_uses_fallback(self, post, log):
-        self.assertIn("weather outlook", write_report(self.forecast, []))
+        self.assertIn("weather outlook", write_report(self.forecast, [], use_llm=True))
         self.assertEqual(log.call_count, 2)
+
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "test-key", "AGENTWEATHER_OPENAI_REPORTS": "0"})
+    @patch("agents.weather_report.append_log")
+    @patch("agents.weather_report.requests.post")
+    def test_default_is_local_even_with_key(self, post, log):
+        self.forecast["wind_direction_deg"] = 359
+        report = write_report(self.forecast, [])
+        self.assertIn("direction of N", report)
+        self.assertEqual(log.call_args.args[1]["status"], "local")
+        post.assert_not_called()
 
     @patch.dict(os.environ, {"OPENAI_API_KEY": ""})
     @patch("agents.weather_report.requests.post")

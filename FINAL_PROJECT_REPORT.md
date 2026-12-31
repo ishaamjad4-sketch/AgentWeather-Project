@@ -147,9 +147,11 @@ dropped under platform load regardless of runner health; only three schedule
 events fired on 30 December. Dropped hourly events do not create data gaps
 because each run re-fetches the past 72 hours and deduplicates observations.
 When genuine drift occurs, record the pending request and corresponding
-completed training with its trigger provenance. OpenAI reporting uses
-`OPENAI_API_KEY` and defaults to `gpt-5-mini` through `OPENAI_MODEL`.
-Verify a successful report call after configuring the API key.
+completed training with its trigger provenance. The default report uses a
+local template covering temperature, humidity, precipitation, rain probability,
+AQI, UV and wind. It needs no OpenAI API key. Optional OpenAI reporting can
+be enabled with `AGENTWEATHER_OPENAI_REPORTS=1` and `OPENAI_API_KEY`.
+The optional live API check encountered `credit_balance_exhausted`.
 Verify model download and sample feature rows from the cloud environment.
 Dashboard screenshots and workflow links are collected in
 [submission evidence](submission_evidence/README.md). Keep credentials and
