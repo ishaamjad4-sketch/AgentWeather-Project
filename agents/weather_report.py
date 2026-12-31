@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import time
 from datetime import datetime, timezone
 
@@ -55,10 +56,20 @@ def write_report(forecast: pd.DataFrame, alerts: list[dict], *, use_llm: bool = 
     record = {"time": datetime.now(timezone.utc).isoformat(), "agent": "weather_report", "model": model,
               "prompt": prompt, "response": None, "status": "failed"}
     try:
-        response = requests.post("https://api.openai.com/v1/responses",
-                                 headers={"Authorization": f"Bearer {key}"},
-                                 json={"model": model, "input": prompt, "store": False},
-                                 timeout=30)
+        for candidate in dict.fromkeys([model, "gpt-4o-mini", "gpt-4.1-mini"]):
+            response = requests.post("https://api.openai.com/v1/responses",
+                                     headers={"Authorization": f"Bearer {key}"},
+                                     json={"model": candidate, "input": prompt, "store": False},
+                                     timeout=30)
+            if response.status_code == 404:
+                try:
+                    code = response.json().get("error", {}).get("code")
+                except (ValueError, AttributeError):
+                    code = None
+                if code == "model_not_found" and candidate != "gpt-4.1-mini":
+                    continue
+            break
+        record["model"] = candidate
         response.raise_for_status()
         content = "\n".join(
             part["text"]
@@ -72,6 +83,13 @@ def write_report(forecast: pd.DataFrame, alerts: list[dict], *, use_llm: bool = 
     except (requests.RequestException, KeyError, ValueError, TypeError, AttributeError) as error:
         status = getattr(getattr(error, "response", None), "status_code", None)
         detail = f"HTTP {status}" if isinstance(status, int) else type(error).__name__
+        if isinstance(status, int):
+            try:
+                code = error.response.json().get("error", {}).get("code")
+                if isinstance(code, str) and re.fullmatch(r"[a-zA-Z0-9_]{1,64}", code):
+                    detail += f" {code}"
+            except (ValueError, AttributeError):
+                pass
         record["error"] = detail
         append_log("failure_log.jsonl", {"time": record["time"], "agent": "weather_report", "error": detail})
         if require_llm:

@@ -61,3 +61,17 @@ class WeatherReportTests(unittest.TestCase):
         post.return_value = response
         with self.assertRaisesRegex(RuntimeError, "HTTP 429"):
             write_report(self.forecast, [], require_llm=True)
+
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "test-key", "OPENAI_MODEL": "unavailable"})
+    @patch("agents.weather_report.append_log")
+    @patch("agents.weather_report.requests.post")
+    def test_unavailable_model_retries(self, post, log):
+        missing = Mock(status_code=404)
+        missing.json.return_value = {"error": {"code": "model_not_found"}}
+        success = Mock(status_code=200)
+        success.json.return_value = {"output": [{"type": "message", "content": [
+            {"type": "output_text", "text": "A mild outlook."}
+        ]}]}
+        post.side_effect = [missing, success]
+        self.assertEqual(write_report(self.forecast, [], require_llm=True), "A mild outlook.")
+        self.assertEqual(log.call_args.args[1]["model"], "gpt-4o-mini")
