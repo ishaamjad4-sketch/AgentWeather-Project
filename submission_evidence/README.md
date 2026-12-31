@@ -43,7 +43,7 @@ cropped out.
 - A genuine drift request linked to a completed cloud training run. The
   historical completed record has no trigger provenance.
 
-## Keyless reporting and drift tests
+## Local reporting and drift tests
 
 The local regression suite checks the keyless report and a simulated drift
 request through the training handoff. Cloud writes and training are mocked

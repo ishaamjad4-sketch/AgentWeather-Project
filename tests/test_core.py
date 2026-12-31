@@ -38,8 +38,7 @@ class CoreTests(unittest.TestCase):
         alerts = build_alerts(forecast)
         self.assertEqual({a["code"] for a in alerts}, {"heat", "rain", "air_quality", "uv", "wind"})
         self.assertTrue(all(len(a["audiences"]) == 3 for a in alerts))
-        with patch.dict(os.environ, {"OPENAI_API_KEY": ""}):
-            self.assertIn("weather outlook", write_report(forecast, alerts))
+        self.assertIn("weather outlook", write_report(forecast, alerts))
 
     def test_drift_reference_and_insufficient_data(self):
         reference = pd.Series(np.tile(np.arange(10), 50), dtype=float)

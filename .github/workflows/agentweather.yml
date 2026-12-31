@@ -17,7 +17,6 @@ on:
           - bootstrap
           - verify
           - verify-report
-          - verify-openai
 
 concurrency:
   group: agentweather-cloud
@@ -75,11 +74,6 @@ jobs:
         run: |
           python -c "from src.standalone_runner import initialize; initialize()"
           python -m src.verify_local_report
-      - name: Verify fresh OpenAI weather report
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-openai' }}
-        run: |
-          python -c "from src.standalone_runner import initialize; initialize()"
-          python -m src.verify_openai_report
       - name: Save local feature and model state
         uses: actions/cache/save@v4
         with:
@@ -119,9 +113,6 @@ jobs:
       LATITUDE: ${{ vars.LATITUDE || '32.1877' }}
       LONGITUDE: ${{ vars.LONGITUDE || '74.1945' }}
       TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Karachi' }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-5-mini' }}
-      AGENTWEATHER_OPENAI_REPORTS: ${{ vars.AGENTWEATHER_OPENAI_REPORTS || '0' }}
       AGENTWEATHER_AUTO_RETRAIN: '0'
       AGENTWEATHER_MANAGED_WRITES: '1'
     steps:
@@ -154,9 +145,6 @@ jobs:
       - name: Verify local weather report
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-report' }}
         run: python -m src.verify_local_report
-      - name: Verify fresh OpenAI weather report
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-openai' }}
-        run: python -m src.verify_openai_report
       - name: Upload agent logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4

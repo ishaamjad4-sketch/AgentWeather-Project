@@ -72,18 +72,14 @@ create a Hopsworks feature store or model registry.
 
 Install the optional dependencies with `python -m pip install -r requirements-cloud.txt`. The cloud runner supports bootstrap, restore, sync, train and train-if-requested actions. Bootstrap creates feature data and publishes model artifacts to the configured Hopsworks project. Configure HOPSWORKS_API_KEY and HOPSWORKS_PROJECT in your environment before running it.
 
-For GitHub Actions, configure the HOPSWORKS_API_KEY secret and HOPSWORKS_PROJECT and AGENTWEATHER_CLOUD_ENABLED=true repository variables. Run the AgentWeather pipeline manually in bootstrap mode first. Hourly forecasts and daily training are scheduled afterward. Optional OpenAI reporting uses the OPENAI_API_KEY secret. OPENAI_MODEL defaults to gpt-5-mini and can be overridden with a repository variable. Keep credentials out of tracked files.
+For GitHub Actions, configure the HOPSWORKS_API_KEY secret and HOPSWORKS_PROJECT and AGENTWEATHER_CLOUD_ENABLED=true repository variables. Run the AgentWeather pipeline manually in bootstrap mode first. Hourly forecasts and daily training are scheduled afterward. Keep credentials out of tracked files.
 
 For Streamlit deployment, use dashboard/app.py as the entry point and configure the Hopsworks environment values in the hosting service. See [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) for evidence and remaining items.
 
-Reports use a local template by default and need no OpenAI key or credits.
+Reports use a local template.
 Dispatch the AgentWeather pipeline with `verify-report` to check a fresh
 24-hour local report. The template includes weather, air quality, UV, wind
 direction and alerts. Local report generation is logged as `local_template`.
-
-For optional OpenAI generation, set `AGENTWEATHER_OPENAI_REPORTS=1` and
-configure `OPENAI_API_KEY`. Dispatch `verify-openai` to require a successful
-API response. Normal runs fall back to the local template if the API fails.
 
 ## Data and limitations
 

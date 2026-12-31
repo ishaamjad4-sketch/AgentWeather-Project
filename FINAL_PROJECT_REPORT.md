@@ -150,8 +150,6 @@ When genuine drift occurs, record the pending request and corresponding
 completed training with its trigger provenance. The default report uses a
 local template covering temperature, humidity, precipitation, rain probability,
 AQI, UV and wind. The template runs locally without external API credentials.
-An optional language-model integration is available. Live verification of
-that integration remains incomplete.
 Verify model download and sample feature rows from the cloud environment.
 Dashboard screenshots and workflow links are collected in
 [submission evidence](submission_evidence/README.md). Keep credentials and

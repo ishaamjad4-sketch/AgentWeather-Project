@@ -116,12 +116,10 @@ Evaluation tables and limitations are documented in
 - [x] The forecast and cloud workflow succeeded in
   [run 62](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52944333068).
   The run reported no drift retraining request.
-- [x] Keyless reporting is covered by automated tests. Use `verify-report`
+- [x] Local reporting is covered by automated tests. Use `verify-report`
   for a fresh forecast and local report check without external credentials.
   [Run 68](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52961952677)
   completed the local report verification in the cloud pipeline.
-- Live verification of the optional language-model integration remains
-  incomplete. The local reporting workflow is verified.
 - [x] A simulated drift-to-training test checks the request, training handoff
   and recorded trigger provenance with cloud and training calls mocked.
   This establishes local behavior only.
