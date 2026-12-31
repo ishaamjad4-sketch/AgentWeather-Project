@@ -97,3 +97,12 @@ class ReviewFeatureTests(unittest.TestCase):
         result = augment(pd.DataFrame({"timestamp": times}), existing)
         self.assertEqual(result[COLUMNS[0]].tolist(), [1., 2., 3.])
         self.assertEqual(fetch.call_count, 1)
+
+    @patch.dict(os.environ, {"GEMINI_API_KEY": "test", "KIMI_API_KEY": "test",
+                             "OPENAI_API_KEY": "", "AGENTWEATHER_LLM_ENABLED": "1"})
+    @patch("src.report_language.append_log")
+    @patch("src.report_language._request")
+    def test_provider_fallback(self, request, log):
+        request.side_effect = [requests.Timeout(), "Weather summary"]
+        self.assertEqual(generate_text("report", "forecast"), "Weather summary")
+        self.assertEqual([call.args[0] for call in request.call_args_list], ["gemini", "kimi"])
