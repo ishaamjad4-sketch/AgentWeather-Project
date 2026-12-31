@@ -69,7 +69,7 @@ def push_features(project, name: str, path: Path, include_targets: bool) -> None
     frame = pd.read_csv(path)
     timestamps = _milliseconds(frame.pop("timestamp"))
     if not include_targets:
-        frame = frame[[column for column in frame if not column.startswith("target_")]]
+        frame = frame[[column for column in frame if not column.startswith(("target_", "power_")) and "_change_per_hour_" not in column]]
         # The existing live group shares the historical schema. Keep its
         # target columns null because future outcomes are not yet available.
         for source in METRICS.values():

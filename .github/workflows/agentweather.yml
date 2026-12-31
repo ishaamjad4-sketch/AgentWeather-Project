@@ -17,6 +17,7 @@ on:
           - bootstrap
           - verify
           - verify-report
+          - verify-openai
 
 concurrency:
   group: agentweather-cloud
@@ -78,6 +79,9 @@ jobs:
         run: |
           python -c "from src.standalone_runner import initialize; initialize()"
           python -m src.verify_local_report
+      - name: Verify live OpenAI response
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-openai' }}
+        run: python -m src.verify_openai
       - name: Save local feature and model state
         uses: actions/cache/save@v4
         with:
@@ -136,14 +140,17 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'bootstrap' }}
         run: python -m src.cloud_runner bootstrap
       - name: Restore cloud state
-        if: ${{ github.event_name == 'schedule' || (inputs.mode != 'bootstrap' && inputs.mode != 'verify') }}
+        if: ${{ github.event_name == 'schedule' || (inputs.mode != 'bootstrap' && inputs.mode != 'verify' && inputs.mode != 'verify-openai') }}
         run: python -m src.cloud_runner restore
       - name: Generate hourly forecast and run agents
         if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
-        run: |
-          python workflow.py
-          python -m src.cloud_runner sync
-          python -m src.cloud_runner train-if-requested
+        run: python workflow.py
+      - name: Sync forecast and agent records
+        if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
+        run: python -m src.cloud_runner sync
+      - name: Process drift training request
+        if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
+        run: python -m src.cloud_runner train-if-requested
       - name: Train daily or on request
         if: ${{ github.event.schedule == '37 2 * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'train') }}
         run: python -m src.cloud_runner train
@@ -153,6 +160,9 @@ jobs:
       - name: Verify local weather report
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-report' }}
         run: python -m src.verify_local_report
+      - name: Verify live OpenAI response
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-openai' }}
+        run: python -m src.verify_openai
       - name: Upload agent logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
