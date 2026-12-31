@@ -119,6 +119,8 @@ Evaluation tables and limitations are documented in
   The run reported no drift retraining request.
 - [x] Keyless reporting is covered by automated tests. Use `verify-report`
   for a fresh forecast and local report check without OpenAI credits.
+  [Run 68](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52961952677)
+  completed the local report verification in the cloud pipeline.
 - Optional OpenAI verification in
   [run 65](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/52945922459)
   returned HTTP 429 with `credit_balance_exhausted`. Use `verify-openai`
