@@ -5,6 +5,7 @@ AgentWeather forecasts hourly weather and air quality for Gujranwala, Pakistan. 
 See [Project report](PROJECT_REPORT.md) for evaluation findings, agent limitations and submission evidence.
 See [Validation status](VALIDATION_STATUS.md) for cloud drift, independent
 station backtesting and hosted dashboard verification.
+See [Local PM2.5 validation](OPENAQ_VALIDATION.md) for OpenAQ setup and coverage.
 
 ## What is implemented
 

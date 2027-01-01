@@ -21,6 +21,7 @@ on:
           - verify-llm
           - verify-cloud-evidence
           - verify-drift-replay
+          - verify-openaq
 
 concurrency:
   group: agentweather-cloud
@@ -164,7 +165,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'bootstrap' }}
         run: python -m src.cloud_runner bootstrap
       - name: Restore cloud state
-        if: ${{ github.event_name == 'schedule' || (inputs.mode != 'bootstrap' && inputs.mode != 'verify' && inputs.mode != 'verify-openai' && inputs.mode != 'verify-llm' && inputs.mode != 'verify-cloud-evidence' && inputs.mode != 'verify-drift-replay') }}
+        if: ${{ github.event_name == 'schedule' || (inputs.mode != 'bootstrap' && inputs.mode != 'verify' && inputs.mode != 'verify-openai' && inputs.mode != 'verify-llm' && inputs.mode != 'verify-cloud-evidence' && inputs.mode != 'verify-drift-replay' && inputs.mode != 'verify-openaq') }}
         run: python -m src.cloud_runner restore
       - name: Generate hourly forecast and run agents
         if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
@@ -196,6 +197,18 @@ jobs:
       - name: Verify isolated drift replay with cloud history
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-drift-replay' }}
         run: python -m src.verify_drift_replay
+      - name: Validate local PM2.5 observations against issued forecasts
+        if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-openaq') }}
+        continue-on-error: ${{ github.event_name != 'workflow_dispatch' }}
+        env:
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+          VALIDATION_MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$VALIDATION_MODE" = "verify-openaq" ]; then
+            python -m src.openaq_validation --cloud --days 30
+          else
+            python -m src.openaq_validation --days 7
+          fi
       - name: Upload agent logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -207,5 +220,6 @@ jobs:
             data/agent_calls.jsonl
             data/failure_log.jsonl
             data/retraining_requested.json
+            data/openaq_validation.json
           if-no-files-found: warn
           retention-days: 30
