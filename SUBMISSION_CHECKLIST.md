@@ -138,3 +138,20 @@ Evaluation tables and limitations are documented in
 - [x] Capture local live-weather dashboard, agent activity and SHAP evidence in [submission evidence](submission_evidence/README.md).
 - [ ] Confirm the hosted dashboard is awake and current. Updated daily training remains unverified.
 - [ ] Review independent hazard outcomes when labels become available.
+
+## Verification update — 1 January 2027
+
+- The latest inspected scheduled workflows on commit `6332c83` completed
+  successfully, including [prospective AQI run 53128932535](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/53128932535).
+- The dashboard's published AQI summary now contains 432 forecast rows,
+  374 matched rows and six scored origin days from that run. Forecasts overlap
+  and the reference is provider-modelled. See [scheduled AQI evaluation](PROSPECTIVE_AQI_CLOUD.md).
+- Repeated runs now retain one forecast per model, origin, valid hour and metric.
+  Standalone cache state includes the provider ledger, and completed standalone
+  training records retain drift trigger provenance.
+- The graph runs forecast, alert, drift and report in brief order. An isolated
+  live smoke check completed twice with 24 forecast hours and 192 unique rows
+  in each of the project and provider ledgers.
+- Genuine drift-triggered cloud training, independent target-location hazard
+  labels and a fresh hosted dashboard visual check remain unverified. Scheduled
+  runs and a published summary do not establish those outcomes.

@@ -86,9 +86,9 @@ builder.add_node("report", report_node)
 builder.add_node("drift", drift_node)
 builder.add_edge(START, "forecast")
 builder.add_edge("forecast", "alert")
-builder.add_edge("alert", "report")
-builder.add_edge("report", "drift")
-builder.add_edge("drift", END)
+builder.add_edge("alert", "drift")
+builder.add_edge("drift", "report")
+builder.add_edge("report", END)
 weather_workflow = builder.compile()
 
 

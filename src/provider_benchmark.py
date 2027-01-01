@@ -32,7 +32,9 @@ def capture(issued_at, run_id, forecast):
                              "metric": metric, "forecast": float(value)})
     if rows:
         path = DATA_DIR / "provider_forecast_ledger.csv"
-        pd.DataFrame(rows).to_csv(path, mode="a", header=not path.exists(), index=False)
+        from src.forecast_records import append_forecasts
+
+        append_forecasts(path, pd.DataFrame(rows))
 
 
 def evaluate(project_path, provider_path, observations_path):

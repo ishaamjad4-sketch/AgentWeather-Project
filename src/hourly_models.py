@@ -428,7 +428,9 @@ def generate_forecast(
     ledger.insert(0, "issued_at", origin.isoformat())
     ledger.insert(1, "run_id", pointer["run_id"])
     ledger_path = DATA_DIR / "forecast_ledger.csv"
-    ledger.to_csv(ledger_path, mode="a", header=not ledger_path.exists(), index=False)
+    from src.forecast_records import append_forecasts
+
+    append_forecasts(ledger_path, ledger)
     print(f"Saved 24 hourly forecasts to {output} and appended the forecast ledger.")
     return forecast
 

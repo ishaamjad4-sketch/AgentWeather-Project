@@ -47,7 +47,7 @@ The fixed-horizon comparison is available through `python -m src.train_models`. 
 
 ## Reporting, explanations and secondary data
 
-The four LangGraph nodes run forecast, alert, report and drift processing.
+The four LangGraph nodes run forecast, alert, drift and report processing.
 Alert thresholds remain deterministic. Language generation supplies
 commentary for triggered alerts and a daily weather briefing. The local
 template is used when generation is disabled or fails.
@@ -122,6 +122,8 @@ Use the workflow's manual bootstrap mode to initialize it immediately.
 
 Standalone state is subject to cache eviction. Download workflow artifacts for
 evidence and keep a separate backup of model and ledger state when needed.
+The project and provider ledgers are cached together. Repeated forecasts for
+the same model and origin retain the first recorded prediction.
 After cache eviction, a new run seeds from the repository and prior local
 ledger history is unavailable. The deployed dashboard continues using its
 bundled model until a new bundle is published. Standalone operation does not

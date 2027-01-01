@@ -33,14 +33,24 @@ def main():
         from src.cloud_runner import refresh_history
         from src.monitoring import write_json
 
+        trigger = json.loads(request.read_text(encoding="utf-8")) if pending else None
         refresh_history()
         candidate = train_hourly(DATA_DIR / "training_features.csv", REGISTRY)
-        write_json("retraining_requested.json", {
+        result = {
             "status": "completed",
             "time": datetime.now(timezone.utc).isoformat(),
             "candidate_run_id": candidate.name,
             "active_run_id": json.loads((REGISTRY / "current.json").read_text(encoding="utf-8"))["run_id"],
-        })
+            "trigger": "drift" if trigger else "scheduled_or_manual",
+        }
+        if trigger:
+            result.update({
+                "request_time": trigger.get("time"),
+                "previous_run_id": trigger.get("run_id"),
+                "trigger_metrics": [event.get("metric") for event in trigger.get("events", [])
+                                    if event.get("action") == "retrain_requested"],
+            })
+        write_json("retraining_requested.json", result)
 
 
 if __name__ == "__main__":

@@ -65,6 +65,7 @@ jobs:
             data/hourly_models
             data/training_features.csv
             data/forecast_ledger.csv
+            data/provider_forecast_ledger.csv
             data/observations.csv
             data/live_features.csv
             data/agent_state.json
@@ -102,6 +103,7 @@ jobs:
             data/hourly_models
             data/training_features.csv
             data/forecast_ledger.csv
+            data/provider_forecast_ledger.csv
             data/observations.csv
             data/live_features.csv
             data/agent_state.json

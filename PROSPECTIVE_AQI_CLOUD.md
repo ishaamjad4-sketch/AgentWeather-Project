@@ -28,3 +28,11 @@ python -m src.publish_aqi_snapshot --source "path-to-extracted-artifact" --desti
 Commit and push the two files in `dashboard/aqi_evidence` to update Streamlit.
 The displayed publication time is the export time. Forecast hours may be recorded
 before any hours have matured for scoring.
+
+The summary published from [run 53128932535](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/53128932535)
+contains 432 forecast rows, 374 matched rows and six scored origin days.
+The overall residual LSTM RMSE is 10.82, compared with 23.53 for persistence
+and 39.07 for the 24-hour naive baseline. These are overlapping forecasts
+against provider-modelled AQI. They do not establish independent station accuracy
+or long-term performance. Refresh the summary from a newer artifact as the
+collection grows.

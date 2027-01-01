@@ -1,8 +1,8 @@
 {
-  "forecast_rows": 48,
-  "matched_rows": 0,
-  "scored_origin_days": 0,
+  "forecast_rows": 432,
+  "matched_rows": 374,
+  "scored_origin_days": 6,
   "note": "Prospective provider-modelled values, first retrieved at least two hours later. Hourly forecasts overlap.",
-  "published_at": "2026-12-27T17:32:22.657164+00:00",
-  "source": "GitHub Actions run 52145198824"
+  "published_at": "2027-01-01T11:08:06.647326+00:00",
+  "source": "GitHub Actions run 53128932535"
 }
