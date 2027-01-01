@@ -1,0 +1,49 @@
+# Validation status
+
+## Cloud drift
+
+[Cloud verification run 53130567501](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/53130567501)
+found zero completed drift-triggered training records with provenance.
+The recent scheduled forecast runs reported no retraining request.
+A daily cloud training run succeeded, but its trigger was scheduled training.
+
+The cloud handoff now skips training when the request file is absent.
+The optional **verify-drift-replay** workflow mode injects a synthetic error
+into an isolated copy of real cloud history, runs drift detection and trains
+a candidate on that history. It does not publish the candidate or modify
+production cloud records. A successful replay verifies the handoff under
+cloud execution. A genuine production trigger still requires observed
+forecast error to cross the configured threshold.
+
+## Independent station backtest
+
+[Station forecast backtest](submission_evidence/station-forecast-backtest.json)
+compares a historical Ridge model and the 24-hour naive baseline with
+independent NOAA Sialkot City observations for 2025. Training labels end
+before 2025. Origins occur every six hours and their 24-hour forecasts
+overlap. Sialkot is a different location from Gujranwala.
+
+Ridge heat precision was 0.699 and recall 0.489. Humidity precision was
+0.552 and recall 0.336. The naive baseline scored 0.715 and 0.536 for heat,
+and 0.497 and 0.445 for humidity. Cold and wind had no positive events
+in the matched sample, so precision and recall were undefined.
+
+This is a retrospective model experiment using historical provider inputs.
+It does not validate the deployed model's issued forecasts or AQI, UV and
+rain alerts. The recent Sialkot archive requests for 2026 and 2027 returned
+404 and the recent NOAA service query returned no rows. Independent
+target-location observations are still needed for prospective validation.
+
+Reproduce with
+
+```powershell
+python -m src.validate_station_forecasts --year 2025 --output submission_evidence/station-forecast-backtest.json
+```
+
+## Hosted dashboard
+
+The [hosted dashboard](https://agentweather-gujranwala.streamlit.app/) was
+woken from inactivity and rendered live 24-hour forecast charts, alerts,
+the weather briefing, agent activity and the published prospective AQI
+summary. The agent activity view showed an archived workflow snapshot
+without a recorded completion time.

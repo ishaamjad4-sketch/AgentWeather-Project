@@ -1,0 +1,104 @@
+{
+  "year": 2025,
+  "station": "Sialkot City 416000",
+  "source": "https://www.ncei.noaa.gov/pub/data/noaa/2025/416000-99999-2025.gz",
+  "scope": "Retrospective Ridge and 24h naive backtest using provider historical inputs; nearby station truth. Origins every 6 hours, overlapping leads 1\u201324. Not deployed-model or AQI/UV validation.",
+  "rules": [
+    {
+      "rule": "heat",
+      "model": "ridge",
+      "pairs": 20988,
+      "unique_hours": 5253,
+      "tp": 2093,
+      "fp": 903,
+      "fn": 2183,
+      "tn": 15809,
+      "precision": 0.6985981308411215,
+      "recall": 0.48947614593077643
+    },
+    {
+      "rule": "heat",
+      "model": "naive_24h",
+      "pairs": 20988,
+      "unique_hours": 5253,
+      "tp": 2292,
+      "fp": 912,
+      "fn": 1984,
+      "tn": 15800,
+      "precision": 0.7153558052434457,
+      "recall": 0.5360149672591207
+    },
+    {
+      "rule": "cold",
+      "model": "ridge",
+      "pairs": 21000,
+      "unique_hours": 5256,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 21000,
+      "precision": null,
+      "recall": null
+    },
+    {
+      "rule": "cold",
+      "model": "naive_24h",
+      "pairs": 21000,
+      "unique_hours": 5256,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 21000,
+      "precision": null,
+      "recall": null
+    },
+    {
+      "rule": "humidity",
+      "model": "ridge",
+      "pairs": 20988,
+      "unique_hours": 5253,
+      "tp": 1015,
+      "fp": 825,
+      "fn": 2008,
+      "tn": 17140,
+      "precision": 0.5516304347826086,
+      "recall": 0.33575917962289115
+    },
+    {
+      "rule": "humidity",
+      "model": "naive_24h",
+      "pairs": 20988,
+      "unique_hours": 5253,
+      "tp": 1345,
+      "fp": 1360,
+      "fn": 1678,
+      "tn": 16605,
+      "precision": 0.49722735674676527,
+      "recall": 0.4449222626529937
+    },
+    {
+      "rule": "wind",
+      "model": "ridge",
+      "pairs": 21092,
+      "unique_hours": 5279,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 21092,
+      "precision": null,
+      "recall": null
+    },
+    {
+      "rule": "wind",
+      "model": "naive_24h",
+      "pairs": 21092,
+      "unique_hours": 5279,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 21092,
+      "precision": null,
+      "recall": null
+    }
+  ]
+}

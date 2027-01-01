@@ -8,6 +8,17 @@ from src import cloud_runner
 
 
 class CloudRetrainingTests(unittest.TestCase):
+    def test_missing_request_skips_training(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with (
+                patch.object(cloud_runner, "DATA_DIR", Path(directory)),
+                patch.object(cloud_runner, "connect"),
+                patch.object(cloud_runner, "train_hourly") as train,
+                patch("sys.argv", ["cloud_runner", "train-if-requested"]),
+            ):
+                cloud_runner.main()
+            train.assert_not_called()
+
     def test_pending_request_runs_training_and_records_result(self):
         with tempfile.TemporaryDirectory() as directory:
             data = Path(directory)
