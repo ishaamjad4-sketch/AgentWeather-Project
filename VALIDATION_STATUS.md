@@ -15,6 +15,11 @@ production cloud records. A successful replay verifies the handoff under
 cloud execution. A genuine production trigger still requires observed
 forecast error to cross the configured threshold.
 
+[Replay run 53131323082](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/53131323082)
+completed successfully. Its synthetic temperature error triggered training
+and produced a candidate using real cloud history. The production registry
+was unchanged. This is a controlled replay, not a genuine drift event.
+
 ## Independent station backtest
 
 [Station forecast backtest](submission_evidence/station-forecast-backtest.json)
