@@ -222,7 +222,7 @@ jobs:
         if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
         run: |
           python -m src.publish_dashboard agent
-          git add data/dashboard_evidence/agent_snapshot.json
+          git add -u -- data/dashboard_evidence/agent_snapshot.json
           if ! git diff --cached --quiet; then
             git config user.name github-actions[bot]
             git config user.email 41898282+github-actions[bot]@users.noreply.github.com
