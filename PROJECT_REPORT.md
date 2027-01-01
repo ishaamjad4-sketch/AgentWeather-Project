@@ -1,5 +1,7 @@
 # AgentWeather project report
 
+> For the latest results see [STATUS.md](STATUS.md). Dated notes below are history.
+
 ## Scope
 
 AgentWeather produces a 24-hour outlook for Gujranwala, Pakistan. It covers temperature, humidity, precipitation and rain probability, US AQI, UV, and wind speed and direction. The Streamlit dashboard presents hourly forecasts, alerts, evaluation, exploration and explanations. Forecast, alert, report and drift stages are connected through LangGraph.

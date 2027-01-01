@@ -22,7 +22,7 @@ def export_shap(run_dir: Path, frame: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for metric, info in manifest["metrics"].items():
         kind = info["model"]
-        if kind in {"naive_24h", "sarimax"}:
+        if kind in {"naive_24h", "sarimax", "lstm"}:
             continue
         pipeline = joblib.load(run_dir / f"{metric}.joblib")
         columns = info["features"]

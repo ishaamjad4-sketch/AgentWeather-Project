@@ -175,6 +175,9 @@ def _fresh_comparison(metric, selected, previous_metrics, previous_manifest, pre
             candidate_prediction = fresh_baseline
         elif selected["model"] == "sarimax":
             candidate_prediction = _bound(metric, joblib.load(run_dir / f"{metric}.joblib").predict(fresh_baseline))
+        elif selected["model"] == "lstm":
+            from src.lstm_candidate import predict_rows
+            candidate_prediction = predict_rows(joblib.load(run_dir / f"{metric}.joblib"), frame, observed, fresh)
         else:
             candidate_prediction = _predict(joblib.load(run_dir / f"{metric}.joblib"), metric, x_fresh[columns])
         previous = previous_metrics[metric]
@@ -182,6 +185,9 @@ def _fresh_comparison(metric, selected, previous_metrics, previous_manifest, pre
             prior_prediction = fresh_baseline
         elif previous["model"] == "sarimax":
             prior_prediction = _bound(metric, joblib.load(previous_dir / f"{metric}.joblib").predict(fresh_baseline))
+        elif previous["model"] == "lstm":
+            from src.lstm_candidate import predict_rows
+            prior_prediction = predict_rows(joblib.load(previous_dir / f"{metric}.joblib"), frame, observed, fresh)
         else:
             prior_prediction = _predict(joblib.load(previous_dir / f"{metric}.joblib"), metric,
                                         x_fresh.reindex(columns=previous["features"]))
@@ -299,6 +305,25 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
                 best_score = scores[score_key]
                 selected.update({"model": name, "scores": scores})
                 joblib.dump(model, run_dir / f"{metric}.joblib")
+        from src import lstm_candidate
+        if metric == "aqi" and lstm_candidate.enabled():
+            try:
+                lstm = lstm_candidate.LSTMCandidate().fit(
+                    frame[frame["timestamp"] < cutoff - pd.Timedelta(hours=24)])
+                prediction = lstm_candidate.predict_rows(lstm, frame, observed, val_indices)
+                scores = _scores(metric, y_val, prediction)
+                score_rows.append({"metric": metric, "model": "lstm", "lead_hours": "all", **scores})
+                for lead in range(1, 25):
+                    mask = leads == lead
+                    if mask.any():
+                        score_rows.append({"metric": metric, "model": "lstm", "lead_hours": lead,
+                                           **_scores(metric, y_val[mask], prediction[mask])})
+                if scores[score_key] < best_score:
+                    best_score = scores[score_key]
+                    selected.update({"model": "lstm", "scores": scores})
+                    joblib.dump(lstm, run_dir / f"{metric}.joblib")
+            except (ImportError, ValueError, RuntimeError) as error:
+                print(f"LSTM skipped for {metric}: {error}", flush=True)
         if selected["model"] == "naive_24h":
             artifact = run_dir / f"{metric}.joblib"
             if artifact.exists():
@@ -310,6 +335,9 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
             test_prediction = test_baseline
         elif selected["model"] == "sarimax":
             test_prediction = _bound(metric, joblib.load(run_dir / f"{metric}.joblib").predict(test_baseline))
+        elif selected["model"] == "lstm":
+            test_prediction = lstm_candidate.predict_rows(
+                joblib.load(run_dir / f"{metric}.joblib"), frame, observed, test_indices)
         else:
             test_model = joblib.load(run_dir / f"{metric}.joblib")
             test_prediction = _predict(test_model, metric, x_test_all[columns])
@@ -330,6 +358,8 @@ def train_hourly(data_path: Path, registry: Path) -> Path:
         if selected["model"] == "sarimax":
             from src.sarimax_candidate import refit_seasonal
             joblib.dump(refit_seasonal(observed), run_dir / f"{metric}.joblib")
+        elif selected["model"] == "lstm":
+            joblib.dump(lstm_candidate.LSTMCandidate().fit(frame), run_dir / f"{metric}.joblib")
         elif selected["model"] != "naive_24h":
             all_indices = np.arange(len(frame) - 1)
             x_all, y_all, _, _ = _examples(frame, observed, all_indices, features)
@@ -408,6 +438,9 @@ def generate_forecast(
             history = frame[info["source"]].ffill(limit=3)
             baseline = np.asarray([history.iloc[-1 - (24 - lead)] for lead in range(1, 25)], dtype=float)
             predictions = model.predict(baseline)
+        elif info["model"] == "lstm":
+            model = joblib.load(run_dir / f"{metric}.joblib")
+            predictions = model.predict_origins(frame, [len(frame) - 1])[0]
         else:
             model = joblib.load(run_dir / f"{metric}.joblib")
             columns = info["features"]

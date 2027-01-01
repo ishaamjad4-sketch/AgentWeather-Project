@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ['.github/workflows/aqi-prospective.yml']
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17,47 * * * *'
   workflow_dispatch:
 
 concurrency:
@@ -77,5 +77,17 @@ jobs:
             data/aqi_prospective/status.json
             data/aqi_prospective/scores.csv
             data/aqi_prospective/matched.csv
+            data/aqi_prospective/daily.csv
           if-no-files-found: error
           retention-days: 30
+      - name: Publish dashboard evidence
+        continue-on-error: true
+        run: |
+          python -m src.publish_dashboard aqi
+          git add dashboard/aqi_evidence
+          if ! git diff --cached --quiet; then
+            git config user.name github-actions[bot]
+            git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+            git commit -m "Refresh dashboard aqi evidence"
+            git pull --rebase --autostash && git push
+          fi

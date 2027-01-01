@@ -146,7 +146,8 @@ def validate(ledger_path, days=7):
     result = score(ledger, reference)
     return {"location_id": LOCATION_ID, "sensor_id": SENSOR_ID, "source": source,
             "window_start": start.isoformat(), "window_end": now.isoformat(),
-            "raw_rows": len(raw), "reference_hours": len(reference), **result,
+            "raw_rows": len(raw), "latest_observation": None if raw.empty else str(raw["timestamp"].max()),
+            "reference_hours": len(reference), **result,
             "scope": "Full forecast US AQI versus local PM2.5 sub-index proxy. "
                      "24h trailing mean requires 18 hours. Overlapping leads are not independent."}
 

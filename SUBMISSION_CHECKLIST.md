@@ -1,5 +1,7 @@
 # AgentWeather submission checklist
 
+> For the latest results see [STATUS.md](STATUS.md). Dated notes below are history.
+
 Deadline 10 January 2027.
 
 ## Verified locally on 27 December

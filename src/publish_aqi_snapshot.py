@@ -18,7 +18,7 @@ def export_snapshot(source: Path, destination: Path, origin: str) -> None:
         rows = list(reader)
     if rows and not {"lead", "model", "rmse"}.issubset(fields):
         raise ValueError("Unexpected score format")
-    summary = {key: summary[key] for key in ("forecast_rows", "matched_rows", "scored_origin_days", "note") if key in summary}
+    summary = {key: summary[key] for key in ("forecast_rows", "matched_rows", "scored_origin_days", "scored_origins", "note") if key in summary}
     summary["published_at"] = datetime.now(timezone.utc).isoformat()
     summary["source"] = origin
     destination.mkdir(parents=True, exist_ok=True)

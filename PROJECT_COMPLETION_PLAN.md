@@ -1,5 +1,7 @@
 # AgentWeather completion plan
 
+> For the latest results see [STATUS.md](STATUS.md). Dated notes below are history.
+
 ## Requirements and current evidence
 
 The internship brief requires a 24-hour forecast for AQI, temperature,

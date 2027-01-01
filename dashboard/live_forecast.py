@@ -33,6 +33,9 @@ def forecast_from_bundle(registry: Path) -> pd.DataFrame:
             history = frame[info["source"]].ffill(limit=3)
             baseline = [history.iloc[-1 - (24 - lead)] for lead in range(1, 25)]
             predictions = model.predict(baseline)
+        elif info["model"] == "lstm":
+            model = joblib.load(run_dir / f"{metric}.joblib")
+            predictions = model.predict_origins(frame, [len(frame) - 1])[0]
         else:
             model = joblib.load(run_dir / f"{metric}.joblib")
             columns = info["features"]

@@ -123,8 +123,15 @@ def status(output):
                              **_scores('aqi', selected['aqi'].to_numpy(), selected[column].to_numpy())})
     pd.DataFrame(rows).to_csv(output / 'scores.csv', index=False)
     matched.to_csv(output / 'matched.csv', index=False)
-    days = pd.to_datetime(matched['origin'], utc=True).dt.date.nunique() if not matched.empty else 0
+    origin_times = pd.to_datetime(matched['origin'], utc=True)
+    days = origin_times.dt.date.nunique() if not matched.empty else 0
+    daily = [{'model_id': model_id, 'day': str(day), 'model': model, 'pairs': len(group),
+              'origins': int(group['origin'].nunique()), **_scores('aqi', group['aqi'].to_numpy(), group[column].to_numpy())}
+             for (model_id, day), group in matched.groupby(['model_id', origin_times.dt.date])
+             for model, column in [('residual_lstm', 'prediction'), ('persistence', 'persistence'), ('naive_24h', 'seasonal')]]
+    pd.DataFrame(daily).to_csv(output / 'daily.csv', index=False)
     summary = {'forecast_rows': len(forecasts), 'matched_rows': len(matched), 'scored_origin_days': int(days),
+               'scored_origins': int(matched['origin'].nunique()),
                'note': 'Prospective provider-modelled values, first retrieved at least two hours later. Hourly forecasts overlap.'}
     (output / 'status.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
     print(json.dumps(summary, indent=2))

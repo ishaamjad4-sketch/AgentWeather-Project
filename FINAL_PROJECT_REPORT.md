@@ -1,5 +1,7 @@
 # AgentWeather project report
 
+> For the latest results see [STATUS.md](STATUS.md). Dated notes below are history.
+
 ## Results at a glance
 
 The bundled model's historical validation scores were used in selection and can be optimistic. They are not untouched test results.

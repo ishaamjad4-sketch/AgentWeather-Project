@@ -1,5 +1,7 @@
 # Validation status
 
+> For the latest results see [STATUS.md](STATUS.md). Dated notes below are history.
+
 ## Cloud drift
 
 [Cloud verification run 53130567501](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/53130567501)
