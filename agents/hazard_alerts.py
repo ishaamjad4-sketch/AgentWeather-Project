@@ -4,6 +4,7 @@ import json
 
 import pandas as pd
 
+from agents.grounding import parse_advice
 from src.report_language import generate_text
 
 
@@ -84,13 +85,31 @@ def build_alerts(forecast: pd.DataFrame, *, generate_commentary: bool = True) ->
             add("wind", row, f"Wind may reach {row['wind_speed_ms']:.1f} m/s from {_direction(row['wind_direction_deg'])}.",
                 "Secure loose outdoor items and check local advisories.", "Take care around exposed areas and loose objects.",
                 "Review work at height and secure outdoor equipment.")
-    # Rules determine alerts. Generated commentary never changes thresholds or advice.
+    # Rules decide which alerts exist. The language model only words the advice,
+    # and the fixed advice above stays in place if its output is unusable.
     if alerts and generate_commentary:
-        prompt = ("Summarize the following rule-based weather alerts in one short sentence. "
-                  "Use only the supplied facts. Do not add warnings or recommendations.\n"
-                  + json.dumps([{ "code": a["code"], "message": a["message"]} for a in alerts], ensure_ascii=False))
-        commentary = generate_text("hazard_alerts", prompt)
-        if commentary:
-            for alert in alerts:
-                alert["workflow_commentary"] = commentary
+        _write_advice(alerts)
     return alerts
+
+
+def _write_advice(alerts: list[dict]) -> None:
+    codes = [alert["code"] for alert in alerts]
+
+    def validate(text: str) -> str | None:
+        try:
+            parse_advice(text, codes)
+        except ValueError as error:
+            return str(error)
+        return None
+
+    facts = [{"code": a["code"], "message": a["message"], "baseline_advice": a["audiences"]} for a in alerts]
+    prompt = ("Rewrite the advice for each weather alert in plain language. Return only JSON shaped as "
+              '{"<code>": {"general public": "...", "sensitive groups": "...", "outdoor workers": "..."}}. '
+              "Keep the meaning of the baseline advice. Use one sentence per audience, with no numbers "
+              "and no new medical claims.\n" + json.dumps(facts, ensure_ascii=False))
+    generated = generate_text("hazard_alerts", prompt, validate=validate)
+    if generated:
+        advice = parse_advice(generated, codes)
+        for alert in alerts:
+            alert["audiences"] = advice[alert["code"]]
+            alert["written_by"] = "language_model"

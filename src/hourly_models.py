@@ -170,7 +170,9 @@ def _fresh_comparison(metric, selected, previous_metrics, previous_manifest, pre
         x_fresh, y_fresh, fresh_baseline, _ = _examples(frame, observed, fresh, features)
         fresh_base_score = _scores(metric, y_fresh, fresh_baseline)[score_key]
         if fresh_base_score <= 0:
-            return None
+            # A dry spell gives the baseline zero error. Count the metric as a
+            # tie so it cannot block promotion of every other model.
+            return (metric, 1.0, 1.0)
         if selected["model"] == "naive_24h":
             candidate_prediction = fresh_baseline
         elif selected["model"] == "sarimax":

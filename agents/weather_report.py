@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
+from agents.grounding import check_report
 from src.config import CITY
 from src.monitoring import append_log
 from src.report_language import generate_text
@@ -34,30 +35,43 @@ def _summary(forecast: pd.DataFrame, alerts: list[dict]) -> dict:
             "alerts": [{"code": alert["code"], "message": alert["message"]} for alert in alerts]}
 
 
-def _fallback(summary: dict) -> str:
-    def span(name: str, unit: str) -> str:
-        value = summary[name]
-        return f"{value['min']:g} to {value['max']:g}{unit}" if value else "unavailable"
+def _when(value: str) -> str:
+    stamp = pd.Timestamp(value)
+    return f"{stamp.day} {stamp:%B} at {stamp:%H:%M}"
 
-    alerts = " ".join(alert["message"] for alert in summary["alerts"]) or "No project alert thresholds are reached in this forecast."
-    probability = summary["rain_probability"]
-    probability_span = (f"{probability['min'] * 100:g} to {probability['max'] * 100:g}%"
-                        if probability else "unavailable")
-    return (f"**{summary['city']} weather outlook**\n\n"
-            f"From {summary['start']} to {summary['end']}, temperatures are forecast at {span('temperature_c', '°C')}. "
-            f"Humidity ranges from {span('humidity_pct', '%')}, with wind speeds of {span('wind_speed_ms', ' m/s')} "
-            f"and a prevailing direction of {summary['wind_direction']}. "
-            f"The hourly precipitation range is {span('precipitation_mm', ' mm')}, with rain probability {probability_span}. "
-            f"US AQI is forecast at {span('aqi', '')} and UV at {span('uv_index', '')}. {alerts}")
+
+def _fallback(summary: dict) -> str:
+    def span(name: str, unit: str, scale: float = 1) -> str:
+        value = summary[name]
+        if not value:
+            return "unavailable"
+        return f"{value['min'] * scale:g} to {value['max'] * scale:g}{unit}"
+
+    if summary["alerts"]:
+        names = ", ".join(alert["code"].replace("_", " ") for alert in summary["alerts"])
+        headline = f"{summary['city']} weather outlook: watch {names}"
+        advisory = "**What to watch.** " + " ".join(alert["message"] for alert in summary["alerts"])
+    else:
+        headline = f"{summary['city']} weather outlook: no alert thresholds reached"
+        advisory = "No project alert thresholds are reached in this forecast."
+    return (f"**{headline}**\n\n"
+            f"Between {_when(summary['start'])} and {_when(summary['end'])}, {summary['city']} can expect "
+            f"temperatures of {span('temperature_c', '°C')} and humidity of {span('humidity_pct', '%')}. "
+            f"Winds of {span('wind_speed_ms', ' m/s')} have a prevailing direction of {summary['wind_direction']}.\n\n"
+            f"Hourly rainfall is forecast at {span('precipitation_mm', ' mm')}, with a rain probability of "
+            f"{span('rain_probability', '%', 100)}. US AQI ranges from {span('aqi', '')} and the UV index from "
+            f"{span('uv_index', '')}.\n\n{advisory}\n\n"
+            f"*This is a model forecast, not an official warning.*")
 
 
 def write_report(forecast: pd.DataFrame, alerts: list[dict]) -> str:
     summary = _summary(forecast, alerts)
     report = _fallback(summary)
-    prompt = ("Write a concise factual weather outlook using only this forecast. "
-              "State uncertainty and include listed alerts. Do not invent observations, "
-              "official warnings or measurements.\n" + json.dumps(summary, ensure_ascii=False))
-    generated = generate_text("weather_report", prompt)
+    prompt = ("Write a short news-style weather report with a headline, using only this forecast. "
+              "Mention every listed alert. Give numbers exactly as supplied, with their units "
+              "(wind is in m/s). Say it is a forecast. Do not invent observations, official "
+              "warnings or measurements.\n" + json.dumps(summary, ensure_ascii=False))
+    generated = generate_text("weather_report", prompt, validate=lambda text: check_report(text, summary))
     if generated:
         return generated
     append_log("agent_calls.jsonl", {

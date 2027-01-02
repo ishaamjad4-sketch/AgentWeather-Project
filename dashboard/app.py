@@ -12,6 +12,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
+from agents.grounding import check_report
 from src.config import CITY, DATA_DIR
 from dashboard.analytics import comparison_view, eda_view, prospective_view, explanation_view
 from dashboard.analytics import METRIC_LABELS
@@ -101,13 +102,44 @@ def workflow_history():
         c.metric("Model checks", int(events["type"].eq("model").sum()) if "type" in events else 0)
         st.caption("An empty score means there was insufficient data for that check.")
         st.dataframe(events, hide_index=True, width="stretch", alt="Drift events from the previous workflow")
-    for label, filename in [("Failed calls", "failure_log.jsonl"), ("Agent call activity", "agent_calls.jsonl")]:
+    st.subheader("Agent calls")
+    totals = state.get("call_totals")
+    for label, filename, key in [("Failed calls", "failure_log.jsonl", "recent_failures"),
+                                 ("Agent call activity", "agent_calls.jsonl", "recent_calls")]:
         log_path = DATA_DIR / filename
         if log_path.exists() and log_path.stat().st_size:
-            with st.expander(label):
-                log = pd.read_json(log_path, lines=True).tail(100)
-                visible = [c for c in ["time", "agent", "model", "status", "latency_ms"] if c in log]
+            log = pd.read_json(log_path, lines=True).tail(100)
+        elif key in state:
+            log = pd.DataFrame(state[key])
+        else:
+            st.caption(f"{label}: no log is available in this snapshot.")
+            continue
+        with st.expander(f"{label} ({len(log)} recent)"):
+            if log.empty:
+                st.caption("None recorded.")
+            else:
+                visible = [c for c in ["time", "agent", "provider", "model", "status", "latency_ms", "error"] if c in log]
                 st.dataframe(log[visible], hide_index=True, width="stretch", alt=f"Recent {label.lower()}")
+    if totals:
+        st.caption(f"Totals at publication: {totals['calls']} calls, {totals['failures']} failures.")
+
+
+def recent_agent_report():
+    """Return the agent report and its completion time if it is recent enough."""
+    for path in (DATA_DIR / "agent_state.json", DATA_DIR / "dashboard_evidence" / "agent_snapshot.json"):
+        try:
+            state = json.loads(path.read_text(encoding="utf-8"))
+            completed = pd.to_datetime(state["completed_at"], utc=True)
+            if pd.Timestamp.now(tz="UTC") - completed <= pd.Timedelta(hours=26):
+                # The daily report may predate this hour's numbers, so only
+                # reject one that denies or omits the alerts recorded with it.
+                reason = check_report(state["report"], {"alerts": state.get("alerts", [])})
+                if reason and not reason.startswith("unsupported number"):
+                    continue
+                return state["report"], completed.tz_convert("Asia/Karachi")
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return None, None
 
 
 def forecast_overview(forecast, live):
@@ -122,13 +154,17 @@ def forecast_overview(forecast, live):
         ("aqi", "US air quality index", "", 1),
         ("uv_index", "UV index", "", 1),
         ("rain_probability", "Rain probability", "%", 100),
+        ("humidity_pct", "Humidity", "%", 1),
+        ("precipitation_mm", "Precipitation", " mm", 1),
+        ("wind_speed_ms", "Wind speed", " m/s", 1),
+        ("wind_direction_deg", "Wind direction (from)", "°", 1),
     ]
     with st.grid(4, min_column_width=155, gap="small"):
         for column, label, unit, scale in cards:
             values = pd.to_numeric(forecast.get(column, pd.Series(dtype=float)), errors="coerce") * scale
             value = values.iloc[0] if not values.empty else float("nan")
             display = f"{value:.1f}{unit}" if pd.notna(value) else "Unavailable"
-            trend = values.dropna().tolist()
+            trend = [] if column == "wind_direction_deg" else values.dropna().tolist()
             st.metric(label, display, border=True, chart_data=trend if len(trend) > 1 else None)
 
     chart_col, report_col = st.columns([2, 1], gap="medium")
@@ -150,7 +186,8 @@ def forecast_overview(forecast, live):
                 st.dataframe(forecast, hide_index=True, width="stretch", alt="Hourly forecast values")
                 st.download_button("Download forecast CSV", forecast.to_csv(index=False), "hourly_forecast.csv", "text/csv")
     from agents.hazard_alerts import build_alerts
-    alerts = build_alerts(forecast)
+    # Page views must not call a language model.
+    alerts = build_alerts(forecast, generate_commentary=False)
     with report_col:
         with st.container(border=True):
             st.subheader("Forecast assessment")
@@ -168,7 +205,13 @@ def forecast_overview(forecast, live):
         from agents.weather_report import _fallback, _summary
         with st.container(border=True):
             st.subheader("Weather briefing")
-            st.markdown(_fallback(_summary(forecast, alerts)))
+            report, completed = recent_agent_report()
+            if report:
+                st.caption(f"Written by the Weather Report agent · {completed:%d %b %Y, %H:%M} PKT")
+                st.markdown(report)
+            else:
+                st.caption("Built from the live forecast. No agent report from the last 26 hours is available.")
+                st.markdown(_fallback(_summary(forecast, alerts)))
 
 
 st.caption("AGENTWEATHER  /  FORECAST OPERATIONS")

@@ -15,6 +15,7 @@ from agents.weather_report import write_report
 from src.config import DATA_DIR
 from src.hourly_models import REGISTRY, fetch_recent_frame, generate_forecast, train_hourly
 from src.monitoring import append_log, check_drift, save_observations, write_json
+from src.notify_team import notify_drift
 
 
 class WeatherState(TypedDict, total=False):
@@ -66,6 +67,8 @@ def report_node(state: WeatherState) -> dict:
 
 def drift_node(state: WeatherState) -> dict:
     drift = check_drift(state["run_id"])
+    if drift["retrain_requested"]:
+        drift["notification"] = notify_drift(drift["events"])
     if drift["retrain_requested"] and os.getenv("AGENTWEATHER_AUTO_RETRAIN") == "1":
         try:
             run_dir = train_hourly(DATA_DIR / "training_features.csv", REGISTRY)

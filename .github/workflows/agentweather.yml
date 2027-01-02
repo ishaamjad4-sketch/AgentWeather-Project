@@ -24,6 +24,10 @@ on:
           - verify-openaq
           - verify-issued-alerts
 
+permissions:
+  contents: write
+  issues: write
+
 concurrency:
   group: agentweather-cloud
   cancel-in-progress: false
@@ -36,6 +40,7 @@ jobs:
       group: agentweather-standalone
       cancel-in-progress: false
     env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       CITY: Gujranwala
       COUNTRY: PK
       LATITUDE: '32.1877'
@@ -100,6 +105,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-openai' }}
         run: python -m src.verify_openai
       - name: Save local feature and model state
+        if: ${{ always() && hashFiles('data/hourly_models/current.json') != '' }}
         uses: actions/cache/save@v4
         with:
           path: |
@@ -115,6 +121,18 @@ jobs:
             data/failure_log.jsonl
             data/retraining_requested.json
           key: agentweather-standalone-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Publish dashboard evidence
+        continue-on-error: true
+        if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
+        run: |
+          python -m src.publish_dashboard agent
+          git add -u -- data/dashboard_evidence/agent_snapshot.json
+          if ! git diff --cached --quiet; then
+            git config user.name github-actions[bot]
+            git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+            git commit -m "Refresh dashboard agent evidence"
+            git pull --rebase --autostash && git push
+          fi
       - name: Upload workflow summary
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -123,6 +141,7 @@ jobs:
           path: |
             data/agent_state.json
             data/drift_log.jsonl
+            data/agent_calls.jsonl
             data/failure_log.jsonl
           if-no-files-found: warn
           retention-days: 30
@@ -131,6 +150,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
       HOPSWORKS_PROJECT: ${{ vars.HOPSWORKS_PROJECT || 'AgentWeatherGujranwala' }}
       HOPSWORKS_HOST: ${{ vars.HOPSWORKS_HOST || 'eu-west.cloud.hopsworks.ai' }}

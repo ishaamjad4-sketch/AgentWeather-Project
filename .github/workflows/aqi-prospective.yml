@@ -12,6 +12,9 @@ concurrency:
   group: aqi-prospective
   cancel-in-progress: false
 
+permissions:
+  contents: write
+
 jobs:
   record:
     runs-on: ubuntu-latest

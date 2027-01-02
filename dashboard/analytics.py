@@ -26,16 +26,21 @@ def read_csv(path):
 
 def comparison_view(data_dir):
     pointer = data_dir / "hourly_models" / "current.json"
+    if not pointer.is_file():
+        pointer = Path(__file__).resolve().parent / "model_registry" / "current.json"
     if pointer.is_file():
         try:
             run_id = json.loads(pointer.read_text(encoding="utf-8"))["run_id"]
             manifest = json.loads((pointer.parent / "runs" / run_id / "manifest.json").read_text(encoding="utf-8"))
-            rows = [{"metric": metric, "model": info["model"], **info["test_scores"]}
+            rows = [{"metric": metric, "model": info["model"], **info["test_scores"],
+                     **{f"naive_{k}": v for k, v in info.get("test_baseline_scores", {}).items()}}
                     for metric, info in manifest["metrics"].items() if "test_scores" in info]
             if rows:
                 st.subheader("Untouched test block")
                 st.caption("Selected models evaluated after validation-based selection.")
                 st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+            else:
+                st.caption("The deployed model was saved without untouched test scores. Retrain and export it to show them.")
         except (ValueError, KeyError, OSError):
             st.warning("Current test scores could not be read.")
     from src.provider_benchmark import evaluate

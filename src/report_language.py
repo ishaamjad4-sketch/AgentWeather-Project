@@ -24,7 +24,7 @@ def _request(provider, key, model, prompt):
            else "https://api.openai.com/v1/chat/completions")
     response = requests.post(url, headers={"Authorization": f"Bearer {key}"},
         json={"model": model, "messages": [{"role": "user", "content": prompt}],
-              "temperature": 0.2, "max_tokens": 350}, timeout=30)
+              "temperature": 0.2, "max_tokens": 700}, timeout=30)
     response.raise_for_status()
     return response.json()["choices"][0]["message"]["content"].strip()
 
@@ -38,7 +38,19 @@ def _local_request(prompt):
     return json.loads(result.stdout)["text"].strip()
 
 
-def generate_text(agent: str, prompt: str, *, only: str | None = None) -> str | None:
+def _accept(record, content, validate, agent):
+    """Record the outcome and report whether the text passed validation."""
+    reason = validate(content) if validate else None
+    if reason is None:
+        record.update(response=content, status="success")
+        return True
+    record.update(response=content, status="rejected", error=reason)
+    append_log("failure_log.jsonl", {"time": record["time"], "agent": agent,
+                                     "provider": record["provider"], "error": f"rejected: {reason}"})
+    return False
+
+
+def generate_text(agent: str, prompt: str, *, only: str | None = None, validate=None) -> str | None:
     if os.getenv("AGENTWEATHER_LLM_ENABLED", "1") != "1":
         return None
     providers = [
@@ -60,8 +72,8 @@ def generate_text(agent: str, prompt: str, *, only: str | None = None) -> str | 
             content = _request(provider, key, model, prompt)
             if not content:
                 raise ValueError("Empty response")
-            record.update(response=content, status="success")
-            return content
+            if _accept(record, content, validate, agent):
+                return content
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
             status = getattr(getattr(error, "response", None), "status_code", None)
             record["error"] = f"HTTP {status}" if status else type(error).__name__
@@ -79,8 +91,8 @@ def generate_text(agent: str, prompt: str, *, only: str | None = None) -> str | 
             content = _local_request(prompt)
             if not content:
                 raise ValueError("Empty response")
-            record.update(response=content, status="success")
-            return content
+            if _accept(record, content, validate, agent):
+                return content
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
             record["error"] = type(error).__name__
             append_log("failure_log.jsonl", {"time": record["time"], "agent": agent,
