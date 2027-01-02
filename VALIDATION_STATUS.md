@@ -69,13 +69,22 @@ US AQI 185 and a 24-hour forecast maximum of 187. This is a freshness and
 rendering check, not independent AQI accuracy evidence.
 
 Dedicated [OpenAQ workflow run #98](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/53290059387)
-was dispatched. At the last inspected state, the PM2.5 validation step was
-still reading the Hopsworks forecast ledger and had not printed matched-hour
-metrics. No AQI accuracy result is claimed from that run yet. If the cloud
-ledger read remains slow, export only the relevant 30-day forecast rows as a
-workflow artifact and validate that file; if station coverage remains sparse,
-try the OpenAQ hourly API or a second nearby observed PM2.5 source. Keep any
-PM2.5-derived AQI explicitly labeled as a pollutant-specific proxy.
+was dispatched. Its PM2.5 validation step failed and the run had not produced
+a result artifact at the last check, so no AQI forecast score can be read from
+that run. The recent Gujranwala archive check found no daily files from
+26 December through 2 January; the older 15-hour sample remains insufficient.
+
+The Barki, Lahore OpenAQ archive ([location 4515157](https://explore.openaq.org/locations/4515157),
+sensor 13137726) returned 119 raw rows in the same seven-day window. Running
+the project validator against those independent observations extracted 80
+usable PM2.5 reference hours; its latest archived observation was 29 December
+2026 19:00 UTC. That is enough observation coverage to attempt a regional
+comparison, not to claim Gujranwala accuracy. The coverage-only run used an
+empty local forecast ledger, so it correctly returned zero matched pairs and
+no score. The new `verify-openaq-lahore` mode explicitly labels that scope and
+loads the issued ledger from Hopsworks. If that run cannot produce matched
+pairs, report `not validated: insufficient matched observations`. Do not use
+Open-Meteo air data as the independent check.
 
 The dedicated METAR validation has not been confirmed as run. The next check
 is `verify-issued-alerts` against the cloud ledger. If ledger access blocks

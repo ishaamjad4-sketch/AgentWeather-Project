@@ -22,6 +22,7 @@ on:
           - verify-cloud-evidence
           - verify-drift-replay
           - verify-openaq
+          - verify-openaq-lahore
           - verify-issued-alerts
 
 permissions:
@@ -213,7 +214,7 @@ jobs:
         id: cloud_restore
         timeout-minutes: 8
         continue-on-error: true
-        if: ${{ steps.cloud_snapshot.outputs.cache-matched-key == '' && (github.event_name == 'schedule' || (inputs.mode != 'bootstrap' && inputs.mode != 'verify' && inputs.mode != 'verify-openai' && inputs.mode != 'verify-llm' && inputs.mode != 'verify-cloud-evidence' && inputs.mode != 'verify-drift-replay' && inputs.mode != 'verify-openaq' && inputs.mode != 'verify-issued-alerts')) }}
+        if: ${{ steps.cloud_snapshot.outputs.cache-matched-key == '' && (github.event_name == 'schedule' || (inputs.mode != 'bootstrap' && inputs.mode != 'verify' && inputs.mode != 'verify-openai' && inputs.mode != 'verify-llm' && inputs.mode != 'verify-cloud-evidence' && inputs.mode != 'verify-drift-replay' && inputs.mode != 'verify-openaq' && inputs.mode != 'verify-openaq-lahore' && inputs.mode != 'verify-issued-alerts')) }}
         run: python -m src.cloud_runner restore-forecast
       - name: Validate cloud snapshot
         id: validate_cloud_snapshot
@@ -278,7 +279,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-issued-alerts' }}
         run: python -m src.validate_issued_metar --cloud
       - name: Validate local PM2.5 observations against issued forecasts
-        if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'verify-openaq') }}
+        if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'verify-openaq' || inputs.mode == 'verify-openaq-lahore')) }}
         continue-on-error: ${{ github.event_name != 'workflow_dispatch' }}
         env:
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
@@ -286,6 +287,8 @@ jobs:
         run: |
           if [ "$VALIDATION_MODE" = "verify-openaq" ]; then
             python -m src.openaq_validation --cloud --days 30
+          elif [ "$VALIDATION_MODE" = "verify-openaq-lahore" ]; then
+            python -m src.openaq_validation --cloud --days 30 --station barki-lahore
           else
             python -m src.openaq_validation --days 7
           fi

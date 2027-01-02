@@ -34,13 +34,21 @@ dashboard was available and rendering current provider output. It does not
 independently verify AQI accuracy.
 
 Dedicated [OpenAQ workflow run #98](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/53290059387)
-was started to compare issued AQI forecasts with local PM2.5 observations.
-At the last inspected state, it was still reading forecast records from
-Hopsworks and had not produced matched-hour metrics. No independent AQI score
-is claimed. If ledger retrieval remains slow, export a bounded 30-day ledger
-artifact and run the validator on it. If OpenAQ coverage remains insufficient,
-try its hourly API or a second nearby observed PM2.5 source and report the
-result as a pollutant-specific proxy.
+was started to compare issued AQI forecasts with OpenAQ PM2.5 observations.
+Its validation step failed without producing a result artifact, so it provides
+no matched-hour metrics. The Gujranwala archive had no recent daily files from
+26 December through 2 January; the previous 15-hour sample was insufficient.
+
+The [Barki, Lahore OpenAQ station](https://explore.openaq.org/locations/4515157)
+had 119 raw rows over the seven-day check window. The project validator
+extracted 80 usable PM2.5 reference hours; the latest archived observation
+was 29 December 2026 19:00 UTC. A coverage-only run with an empty forecast
+ledger therefore produced no matched pairs or score. The workflow now offers
+`verify-openaq-lahore` to load the issued ledger and attempt a regional
+comparison. Any resulting score must be described as regional Lahore, not
+Gujranwala accuracy. Until forecast hours match, report `not validated:
+insufficient matched observations`. Open-Meteo air data is not used as
+independent validation.
 
 The dedicated METAR comparison is still pending. Run `verify-issued-alerts`
 after ledger access is available; an exported ledger artifact is a practical
