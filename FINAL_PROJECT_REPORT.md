@@ -19,6 +19,40 @@ The bundled model's historical validation scores were used in selection and can 
 
 Lower is better. Rain probability uses Brier score and other metrics use RMSE. Temperature offers little improvement and its MAE is worse than naive. Wind direction and precipitation have weak explained variance. AQI shows the clearest improvement.
 
+## Latest operational evidence (2 January 2027)
+
+Forecast-mode workflow run #97 completed cloud-state restore, forecast
+generation and record synchronization. Because it ran in
+`forecast` mode, its dedicated OpenAQ and METAR validation steps were skipped.
+The run verifies the core forecast path; a subsequent restore/validation run
+should confirm that the cloud snapshot is valid.
+
+The hosted dashboard was freshly loaded and displayed a live 24-hour
+Gujranwala forecast. The first forecast hour shown was 17:00 PKT, with US AQI
+185 and a displayed horizon maximum of 187. This demonstrates that the
+dashboard was available and rendering current provider output. It does not
+independently verify AQI accuracy.
+
+Dedicated [OpenAQ workflow run #98](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/53290059387)
+was started to compare issued AQI forecasts with local PM2.5 observations.
+At the last inspected state, it was still reading forecast records from
+Hopsworks and had not produced matched-hour metrics. No independent AQI score
+is claimed. If ledger retrieval remains slow, export a bounded 30-day ledger
+artifact and run the validator on it. If OpenAQ coverage remains insufficient,
+try its hourly API or a second nearby observed PM2.5 source and report the
+result as a pollutant-specific proxy.
+
+The dedicated METAR comparison is still pending. Run `verify-issued-alerts`
+after ledger access is available; an exported ledger artifact is a practical
+fallback if Hopsworks retrieval blocks the workflow. Report the station
+distance and matched hours with any alert metrics.
+
+Natural drift-triggered training is also pending. The controlled replay
+successfully exercised the request-to-training path with injected error, but
+it is not a natural production event. Collect at least 168 matched
+forecast/observation hours and wait for a real configured error threshold
+crossing. Until then, keep the replay labeled as controlled pipeline evidence.
+
 New training uses chronological training, validation and final test blocks with a 24-hour purge at boundaries. Test scores are saved in each new manifest. Existing screenshots and scores predate this change. A new cloud training run is needed for updated test results.
 
 ## Scope

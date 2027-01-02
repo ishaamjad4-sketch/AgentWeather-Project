@@ -54,3 +54,35 @@ woken from inactivity and rendered live 24-hour forecast charts, alerts,
 the weather briefing, agent activity and the published prospective AQI
 summary. The agent activity view showed an archived workflow snapshot
 without a recorded completion time.
+
+## Fresh evidence check (2 January 2027)
+
+Forecast-mode run #97 completed cloud-state restore, hourly forecast
+generation and record sync. Its METAR and local PM2.5 validation
+steps were skipped because the selected mode was `forecast`. This establishes
+that the core forecast path ran; a later restore/validation run should confirm
+that the cloud snapshot is valid.
+
+The hosted dashboard was woken and checked again. It rendered the live
+24-hour Gujranwala forecast, showing a first forecast hour of 17:00 PKT,
+US AQI 185 and a 24-hour forecast maximum of 187. This is a freshness and
+rendering check, not independent AQI accuracy evidence.
+
+Dedicated [OpenAQ workflow run #98](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/53290059387)
+was dispatched. At the last inspected state, the PM2.5 validation step was
+still reading the Hopsworks forecast ledger and had not printed matched-hour
+metrics. No AQI accuracy result is claimed from that run yet. If the cloud
+ledger read remains slow, export only the relevant 30-day forecast rows as a
+workflow artifact and validate that file; if station coverage remains sparse,
+try the OpenAQ hourly API or a second nearby observed PM2.5 source. Keep any
+PM2.5-derived AQI explicitly labeled as a pollutant-specific proxy.
+
+The dedicated METAR validation has not been confirmed as run. The next check
+is `verify-issued-alerts` against the cloud ledger. If ledger access blocks
+it, validate against an exported ledger artifact and document METAR station
+distance and matched coverage.
+
+Natural drift remains unobserved. The successful synthetic replay is
+pipeline evidence only. Continue collecting at least 168 matched
+forecast/observation hours and wait for a real error threshold crossing;
+until then, report natural drift-triggered training as pending.

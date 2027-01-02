@@ -1,15 +1,16 @@
-# Current status (1 January 2027)
+# Current status (2 January 2027)
 
 This file is the current summary. Dated notes in other reports are history.
 
 | Area | Evidence | Still open |
 | --- | --- | --- |
-| Independent AQI validation | OpenAQ station 4855550. The 1-2 December archive check found 15 PM2.5 hours, below the 18 needed in any 24-hour window | No independent AQI accuracy score |
-| Hazard accuracy | Sialkot 2025 Ridge backtest: heat precision 0.699, recall 0.489; humidity 0.552, 0.336. The 24h naive baseline had higher heat precision and recall (0.715, 0.536) and higher humidity recall (0.445). `src.validate_issued_alerts` scores issued forecasts | Needs station observations for the forecast period |
-| Drift-triggered training | Controlled cloud replay passed (run 53131323082) | No natural production event |
+| Forecast workflow and cloud snapshot | Forecast-mode run #97 completed cloud restore, forecast generation and record sync. Dedicated validation steps did not run in forecast mode. | Confirm a valid saved snapshot with a subsequent restore/validation run; #97 does not establish AQI or METAR validation |
+| Independent AQI validation | OpenAQ station 4855550. The Dec 1–2 archive check found 15 PM2.5 hours, below the 18 needed in a 24-hour window. Dedicated [run #98](https://github.com/ishaamjad4-sketch/AgentWeather-Project/actions/runs/53290059387) was started; the last observed log was still paging the Hopsworks forecast ledger. | No fresh independent AQI score until #98 returns matched-hour metrics. If ledger retrieval stalls, export a bounded 30-day ledger artifact and validate against it; try the OpenAQ hourly API or another nearby observed PM2.5 source if archive coverage remains sparse. Label PM2.5-derived AQI as a pollutant-specific proxy |
+| Hazard accuracy | Sialkot 2025 Ridge backtest: heat precision 0.699, recall 0.489; humidity 0.552, 0.336. The 24h naive baseline had higher heat precision and recall (0.715, 0.536) and higher humidity recall (0.445). | Dedicated `verify-issued-alerts` run against METAR has not been confirmed. Run it against the cloud ledger; if Hopsworks is the blocker, use an exported ledger artifact and state station distance/coverage |
+| Drift-triggered training | Controlled cloud replay passed (run 53131323082), using injected error and real cloud history. | No natural production threshold crossing is confirmed. Continue collecting at least 168 matched forecast/observation hours. Report replay as pipeline verification only; it does not substitute for natural drift evidence |
 | LSTM in selection | Opt-in with repository variable `AGENTWEATHER_LSTM_ENABLED=1` | Not enabled or deployed |
 | Long-term AQI evaluation | Run 53128932535: 374 matched rows, six origin days, about 17 forecast runs at lead 1. Reference is provider-modelled | More days; no comparison with the deployed model |
-| Dashboard freshness | Workflows now publish evidence about daily | Confirm the first automated commit |
+| Dashboard freshness | On 2 Jan 2027, the hosted dashboard loaded and showed the live 24-hour Gujranwala forecast; first displayed hour 17:00 PKT, US AQI 185 and forecast maximum 187. | This confirms availability/rendering, not forecast accuracy. Record this as a fresh dashboard check; confirm a later automated evidence commit separately |
 
 ## LSTM comparison on identical rows
 
