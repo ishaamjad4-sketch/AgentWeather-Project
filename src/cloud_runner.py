@@ -265,7 +265,7 @@ def refresh_history() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["bootstrap", "restore", "sync", "train", "train-if-requested"])
+    parser.add_argument("action", choices=["bootstrap", "restore", "restore-forecast", "sync", "train", "train-if-requested"])
     args = parser.parse_args()
     project = connect()
     if args.action == "bootstrap":
@@ -290,6 +290,12 @@ def main() -> None:
         pull_history(project)
         pull_best_run(project)
         pull_records(project)
+    elif args.action == "restore-forecast":
+        # Forecast runs need the model and training history. The full records
+        # group can be large and is not needed to issue a forecast; forecast
+        # and observation ledgers are carried forward in the workflow cache.
+        pull_history(project)
+        pull_best_run(project)
     elif args.action == "sync":
         if (DATA_DIR / "live_features.csv").exists():
             push_features(project, LIVE, DATA_DIR / "live_features.csv", False)
