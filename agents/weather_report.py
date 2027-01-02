@@ -40,11 +40,14 @@ def _fallback(summary: dict) -> str:
         return f"{value['min']:g} to {value['max']:g}{unit}" if value else "unavailable"
 
     alerts = " ".join(alert["message"] for alert in summary["alerts"]) or "No project alert thresholds are reached in this forecast."
+    probability = summary["rain_probability"]
+    probability_span = (f"{probability['min'] * 100:g} to {probability['max'] * 100:g}%"
+                        if probability else "unavailable")
     return (f"**{summary['city']} weather outlook**\n\n"
             f"From {summary['start']} to {summary['end']}, temperatures are forecast at {span('temperature_c', '°C')}. "
             f"Humidity ranges from {span('humidity_pct', '%')}, with wind speeds of {span('wind_speed_ms', ' m/s')} "
             f"and a prevailing direction of {summary['wind_direction']}. "
-            f"The hourly precipitation range is {span('precipitation_mm', ' mm')}, with rain probability {span('rain_probability', ' (0 to 1)')}. "
+            f"The hourly precipitation range is {span('precipitation_mm', ' mm')}, with rain probability {probability_span}. "
             f"US AQI is forecast at {span('aqi', '')} and UV at {span('uv_index', '')}. {alerts}")
 
 
