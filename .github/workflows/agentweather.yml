@@ -166,12 +166,64 @@ jobs:
       - name: Install CPU PyTorch for the optional LSTM
         if: ${{ env.AGENTWEATHER_LSTM_ENABLED == '1' }}
         run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Restore last cloud snapshot
+        id: cloud_snapshot
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/hourly_models
+            data/training_features.csv
+            data/forecast_ledger.csv
+            data/provider_forecast_ledger.csv
+            data/observations.csv
+            data/live_features.csv
+            data/hourly_forecast.csv
+            data/agent_state.json
+            data/drift_log.jsonl
+            data/agent_calls.jsonl
+            data/failure_log.jsonl
+            data/retraining_requested.json
+          key: agentweather-cloud-${{ vars.HOPSWORKS_PROJECT || 'AgentWeatherGujranwala' }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            agentweather-cloud-${{ vars.HOPSWORKS_PROJECT || 'AgentWeatherGujranwala' }}-
       - name: Bootstrap cloud data and models
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'bootstrap' }}
         run: python -m src.cloud_runner bootstrap
       - name: Restore cloud state
-        if: ${{ github.event_name == 'schedule' || (inputs.mode != 'bootstrap' && inputs.mode != 'verify' && inputs.mode != 'verify-openai' && inputs.mode != 'verify-llm' && inputs.mode != 'verify-cloud-evidence' && inputs.mode != 'verify-drift-replay' && inputs.mode != 'verify-openaq' && inputs.mode != 'verify-issued-alerts') }}
+        id: cloud_restore
+        timeout-minutes: 8
+        continue-on-error: true
+        if: ${{ steps.cloud_snapshot.outputs.cache-matched-key == '' && (github.event_name == 'schedule' || (inputs.mode != 'bootstrap' && inputs.mode != 'verify' && inputs.mode != 'verify-openai' && inputs.mode != 'verify-llm' && inputs.mode != 'verify-cloud-evidence' && inputs.mode != 'verify-drift-replay' && inputs.mode != 'verify-openaq' && inputs.mode != 'verify-issued-alerts')) }}
         run: python -m src.cloud_runner restore
+      - name: Validate cloud snapshot
+        id: validate_cloud_snapshot
+        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'forecast' || inputs.mode == 'train' || inputs.mode == 'bootstrap')) }}
+        env:
+          SNAPSHOT_KEY: ${{ steps.cloud_snapshot.outputs.cache-matched-key }}
+          RESTORE_OUTCOME: ${{ steps.cloud_restore.outcome }}
+        run: |
+          if [ -n "$SNAPSHOT_KEY" ]; then
+            echo "Using last valid cloud snapshot: $SNAPSHOT_KEY"
+          elif [ "$RESTORE_OUTCOME" = "success" ]; then
+            echo "Cloud state restored from Hopsworks."
+          else
+            echo "Cloud restore failed and no cached snapshot is available." >&2
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          data = Path("data")
+          registry = data / "hourly_models"
+          pointer = json.loads((registry / "current.json").read_text(encoding="utf-8"))
+          run_dir = registry / "runs" / pointer["run_id"]
+          required = [data / "training_features.csv", run_dir / "manifest.json"]
+          missing = [str(path) for path in required if not path.is_file()]
+          if missing:
+              raise SystemExit("Snapshot is missing required forecast state: " + ", ".join(missing))
+          print(f"Validated model and training history for {pointer['run_id']}.")
+          PY
       - name: Generate hourly forecast and run agents
         if: ${{ github.event.schedule == '23 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'forecast') }}
         run: python workflow.py
@@ -244,3 +296,21 @@ jobs:
             data/issued_alert_validation.json
           if-no-files-found: warn
           retention-days: 30
+      - name: Save updated cloud snapshot
+        if: ${{ always() && steps.validate_cloud_snapshot.outcome == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'forecast' || inputs.mode == 'train' || inputs.mode == 'bootstrap'))) }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/hourly_models
+            data/training_features.csv
+            data/forecast_ledger.csv
+            data/provider_forecast_ledger.csv
+            data/observations.csv
+            data/live_features.csv
+            data/hourly_forecast.csv
+            data/agent_state.json
+            data/drift_log.jsonl
+            data/agent_calls.jsonl
+            data/failure_log.jsonl
+            data/retraining_requested.json
+          key: agentweather-cloud-${{ vars.HOPSWORKS_PROJECT || 'AgentWeatherGujranwala' }}-${{ github.run_id }}-${{ github.run_attempt }}
